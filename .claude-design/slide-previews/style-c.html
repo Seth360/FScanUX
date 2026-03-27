@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Style C - Dark Botanical</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant:wght@500;600;700&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    html, body { height: 100%; overflow-x: hidden; }
+    html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+    .slide { width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; scroll-snap-align: start; display: flex; flex-direction: column; position: relative; }
+    .slide-content { flex: 1; display: flex; flex-direction: column; justify-content: center; max-height: 100%; overflow: hidden; padding: var(--slide-padding); }
+    :root {
+      --title-size: clamp(1.5rem, 5vw, 4rem);
+      --h2-size: clamp(1.25rem, 3.5vw, 2.5rem);
+      --h3-size: clamp(1rem, 2.5vw, 1.75rem);
+      --body-size: clamp(0.75rem, 1.5vw, 1.125rem);
+      --small-size: clamp(0.65rem, 1vw, 0.875rem);
+      --slide-padding: clamp(1rem, 4vw, 4rem);
+      --content-gap: clamp(0.5rem, 2vw, 2rem);
+      --element-gap: clamp(0.25rem, 1vw, 1rem);
+      --bg-primary: #0f0f10;
+      --text-primary: #e8e4df;
+      --text-secondary: #a59e96;
+      --accent-warm: #d4a574;
+      --accent-pink: #e8b4b8;
+      --accent-gold: #c9b896;
+    }
+    .card, .container, .content-box { max-width: min(90vw, 1000px); max-height: min(80vh, 700px); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: clamp(0.5rem, 1.5vw, 1rem); }
+    img, .image-container { max-width: 100%; max-height: min(50vh, 400px); object-fit: contain; }
+    @media (max-height: 700px) { :root { --slide-padding: clamp(0.75rem, 3vw, 2rem); --content-gap: clamp(0.4rem, 1.5vw, 1rem); --title-size: clamp(1.25rem, 4.5vw, 2.5rem); --h2-size: clamp(1rem, 3vw, 1.75rem); } }
+    @media (max-height: 600px) { :root { --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem); --content-gap: clamp(0.3rem, 1vw, 0.75rem); --title-size: clamp(1.1rem, 4vw, 2rem); --body-size: clamp(0.7rem, 1.2vw, 0.95rem); } }
+    @media (max-height: 500px) { :root { --slide-padding: clamp(0.4rem, 2vw, 1rem); --title-size: clamp(1rem, 3.5vw, 1.5rem); --h2-size: clamp(0.9rem, 2.5vw, 1.25rem); --body-size: clamp(0.65rem, 1vw, 0.85rem); } }
+    @media (max-width: 600px) { :root { --title-size: clamp(1.25rem, 7vw, 2.5rem); } .grid { grid-template-columns: 1fr; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; } html { scroll-behavior: auto; } }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans", sans-serif;
+      color: var(--text-primary);
+      background:
+        radial-gradient(circle at 20% 24%, rgba(232, 180, 184, 0.26), transparent 24%),
+        radial-gradient(circle at 76% 22%, rgba(201, 184, 150, 0.18), transparent 20%),
+        radial-gradient(circle at 70% 76%, rgba(212, 165, 116, 0.18), transparent 24%),
+        var(--bg-primary);
+    }
+    .shell {
+      position: relative;
+      width: min(90vw, 1100px);
+      margin: auto;
+      padding: clamp(2rem, 5vw, 4.8rem);
+      display: grid;
+      gap: clamp(1rem, 2vw, 1.4rem);
+      justify-items: start;
+      animation: bloom 950ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .shell::before,
+    .shell::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(28px);
+      opacity: 0.72;
+      z-index: -1;
+    }
+    .shell::before {
+      width: clamp(9rem, 20vw, 16rem);
+      height: clamp(9rem, 20vw, 16rem);
+      top: 0;
+      right: 0;
+      background: radial-gradient(circle, rgba(232, 180, 184, 0.52), transparent 70%);
+    }
+    .shell::after {
+      width: clamp(7rem, 18vw, 12rem);
+      height: clamp(7rem, 18vw, 12rem);
+      bottom: 0;
+      left: 12%;
+      background: radial-gradient(circle, rgba(212, 165, 116, 0.46), transparent 70%);
+    }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-size: clamp(0.72rem, 0.95vw, 0.9rem);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      animation: rise 850ms 100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .kicker::before {
+      content: "";
+      width: clamp(2rem, 4vw, 3.2rem);
+      height: 1px;
+      background: linear-gradient(90deg, var(--accent-gold), transparent);
+    }
+    h1 {
+      margin: 0;
+      max-width: 9ch;
+      font-family: "Cormorant", serif;
+      font-size: clamp(2.6rem, 6.4vw, 5.8rem);
+      font-weight: 600;
+      line-height: 0.92;
+      letter-spacing: -0.05em;
+      animation: rise 900ms 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .subtitle {
+      max-width: 38ch;
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: clamp(0.98rem, 1.55vw, 1.22rem);
+      line-height: 1.7;
+      animation: rise 900ms 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: clamp(0.55rem, 1vw, 0.75rem);
+      animation: rise 900ms 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .pill {
+      padding: 0.6rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid rgba(232, 228, 223, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+      font-size: clamp(0.74rem, 1vw, 0.9rem);
+      backdrop-filter: blur(10px);
+    }
+    .note {
+      padding-left: clamp(1rem, 2vw, 1.3rem);
+      border-left: 1px solid rgba(201, 184, 150, 0.34);
+      max-width: 34ch;
+      font-size: clamp(0.82rem, 1.02vw, 0.95rem);
+      color: var(--accent-pink);
+      line-height: 1.6;
+      animation: rise 900ms 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(26px); filter: blur(8px); }
+      to { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+    @keyframes bloom {
+      from { opacity: 0; transform: translateY(24px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <section class="slide">
+    <div class="slide-content">
+      <div class="shell">
+        <div class="kicker">Style C / Dark Botanical</div>
+        <h1>Fxiaoke 多语质检助手</h1>
+        <p class="subtitle">更有“作品感”和仪式感，适合做愿景阐述、能力升级、质量体系建设这类偏叙事的开场，而不是纯操作手册。</p>
+        <div class="pill-row">
+          <span class="pill">跨页面质检</span>
+          <span class="pill">问题定位</span>
+          <span class="pill">报告沉淀</span>
+          <span class="pill">团队协作</span>
+        </div>
+        <p class="note">这条路线会让整个 deck 更像一场“质量能力发布”，更高级，但也会弱化一点“工具说明书”的直接感。</p>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

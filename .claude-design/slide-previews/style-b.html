@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Style B - Notebook Tabs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    html, body { height: 100%; overflow-x: hidden; }
+    html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+    .slide { width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; scroll-snap-align: start; display: flex; flex-direction: column; position: relative; }
+    .slide-content { flex: 1; display: flex; flex-direction: column; justify-content: center; max-height: 100%; overflow: hidden; padding: var(--slide-padding); }
+    :root {
+      --title-size: clamp(1.5rem, 5vw, 4rem);
+      --h2-size: clamp(1.25rem, 3.5vw, 2.5rem);
+      --h3-size: clamp(1rem, 2.5vw, 1.75rem);
+      --body-size: clamp(0.75rem, 1.5vw, 1.125rem);
+      --small-size: clamp(0.65rem, 1vw, 0.875rem);
+      --slide-padding: clamp(1rem, 4vw, 4rem);
+      --content-gap: clamp(0.5rem, 2vw, 2rem);
+      --element-gap: clamp(0.25rem, 1vw, 1rem);
+      --bg-outer: #23252a;
+      --bg-page: #f8f6f1;
+      --text-primary: #18191d;
+      --text-secondary: #565b66;
+      --tab-1: #98d4bb;
+      --tab-2: #c7b8ea;
+      --tab-3: #f4b8c5;
+      --tab-4: #a8d8ea;
+      --tab-5: #ffe6a7;
+    }
+    .card, .container, .content-box { max-width: min(90vw, 1000px); max-height: min(80vh, 700px); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: clamp(0.5rem, 1.5vw, 1rem); }
+    img, .image-container { max-width: 100%; max-height: min(50vh, 400px); object-fit: contain; }
+    @media (max-height: 700px) { :root { --slide-padding: clamp(0.75rem, 3vw, 2rem); --content-gap: clamp(0.4rem, 1.5vw, 1rem); --title-size: clamp(1.25rem, 4.5vw, 2.5rem); --h2-size: clamp(1rem, 3vw, 1.75rem); } }
+    @media (max-height: 600px) { :root { --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem); --content-gap: clamp(0.3rem, 1vw, 0.75rem); --title-size: clamp(1.1rem, 4vw, 2rem); --body-size: clamp(0.7rem, 1.2vw, 0.95rem); } }
+    @media (max-height: 500px) { :root { --slide-padding: clamp(0.4rem, 2vw, 1rem); --title-size: clamp(1rem, 3.5vw, 1.5rem); --h2-size: clamp(0.9rem, 2.5vw, 1.25rem); --body-size: clamp(0.65rem, 1vw, 0.85rem); } }
+    @media (max-width: 600px) { :root { --title-size: clamp(1.25rem, 7vw, 2.5rem); } .grid { grid-template-columns: 1fr; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; } html { scroll-behavior: auto; } }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "DM Sans", sans-serif;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0)),
+        var(--bg-outer);
+      color: var(--text-primary);
+    }
+    .sheet {
+      position: relative;
+      width: min(92vw, 1180px);
+      height: min(82vh, 760px);
+      margin: auto;
+      background: var(--bg-page);
+      border-radius: clamp(1rem, 2vw, 1.7rem);
+      box-shadow: 0 26px 70px rgba(0,0,0,0.28);
+      overflow: hidden;
+      animation: rise-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .sheet::before {
+      content: "";
+      position: absolute;
+      left: clamp(0.9rem, 1.4vw, 1.1rem);
+      top: clamp(1.2rem, 2vw, 1.5rem);
+      bottom: clamp(1.2rem, 2vw, 1.5rem);
+      width: clamp(0.9rem, 1vw, 1rem);
+      background:
+        radial-gradient(circle, rgba(26, 28, 33, 0.72) 0 32%, transparent 34%) center top / 100% 20% repeat-y;
+      opacity: 0.18;
+    }
+    .inner {
+      height: 100%;
+      padding: clamp(1.4rem, 2.2vw, 1.8rem) clamp(2.2rem, 5vw, 4.8rem);
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: clamp(1rem, 2vw, 1.6rem);
+      align-items: center;
+    }
+    .meta {
+      font-size: clamp(0.7rem, 1vw, 0.88rem);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(24, 25, 29, 0.52);
+      margin-bottom: clamp(0.8rem, 1.5vw, 1rem);
+      animation: rise 850ms 120ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    h1 {
+      margin: 0 0 clamp(0.8rem, 1.3vw, 1rem);
+      font-family: "Bodoni Moda", serif;
+      font-size: clamp(2.2rem, 5.8vw, 5rem);
+      line-height: 0.94;
+      letter-spacing: -0.05em;
+      max-width: 9ch;
+      animation: rise 850ms 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .subtitle {
+      max-width: 42ch;
+      font-size: clamp(0.95rem, 1.55vw, 1.16rem);
+      line-height: 1.65;
+      color: var(--text-secondary);
+      animation: rise 850ms 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: clamp(0.5rem, 0.9vw, 0.75rem);
+      margin-top: clamp(1rem, 1.8vw, 1.4rem);
+      animation: rise 850ms 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .tag {
+      padding: 0.6rem 0.85rem;
+      border-radius: 999px;
+      background: rgba(24, 25, 29, 0.05);
+      font-size: clamp(0.74rem, 1vw, 0.9rem);
+      color: rgba(24, 25, 29, 0.78);
+    }
+    .aside {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(0.8rem, 1.3vw, 1rem);
+      align-self: stretch;
+      justify-content: center;
+      animation: rise 850ms 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .card {
+      padding: clamp(0.95rem, 1.3vw, 1.1rem);
+      border-radius: 1rem;
+      background: rgba(255,255,255,0.72);
+      border: 1px solid rgba(0,0,0,0.06);
+    }
+    .card strong {
+      display: block;
+      margin-bottom: 0.35rem;
+      font-size: clamp(0.9rem, 1.2vw, 1rem);
+    }
+    .card p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: clamp(0.82rem, 1.05vw, 0.95rem);
+      line-height: 1.55;
+    }
+    .tabs {
+      position: absolute;
+      right: clamp(0.5rem, 1vw, 0.75rem);
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .tab {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      border-radius: 999px;
+      padding: 0.55rem 0.45rem;
+      min-height: clamp(4rem, 8.5vh, 5.1rem);
+      font-size: clamp(0.5rem, 1vh, 0.7rem);
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: rgba(24,25,29,0.72);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+    }
+    .tab:nth-child(1) { background: var(--tab-1); }
+    .tab:nth-child(2) { background: var(--tab-2); }
+    .tab:nth-child(3) { background: var(--tab-3); }
+    .tab:nth-child(4) { background: var(--tab-4); }
+    .tab:nth-child(5) { background: var(--tab-5); }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes rise-in {
+      from { opacity: 0; transform: translateY(20px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <section class="slide">
+    <div class="slide-content">
+      <div class="sheet">
+        <div class="tabs" aria-hidden="true">
+          <span class="tab">Overview</span>
+          <span class="tab">Features</span>
+          <span class="tab">Setup</span>
+          <span class="tab">Workflow</span>
+          <span class="tab">Output</span>
+        </div>
+        <div class="inner">
+          <div>
+            <div class="meta">Style B / Notebook Tabs</div>
+            <h1>Fxiaoke 多语质检助手</h1>
+            <p class="subtitle">更像一份“产品说明书 + 团队内训稿”：有文档气质，信息承载感强，特别适合插件、平台工具、规范说明这类内容。</p>
+            <div class="tags">
+              <span class="tag">结构化报告</span>
+              <span class="tag">提示词模板</span>
+              <span class="tag">历史记录</span>
+              <span class="tag">本地归档</span>
+            </div>
+          </div>
+          <div class="aside">
+            <div class="card">
+              <strong>推荐场景</strong>
+              <p>面向研发、测试、设计体验、产品的内部说明和培训。</p>
+            </div>
+            <div class="card">
+              <strong>视觉感受</strong>
+              <p>沉稳、清晰、像真实文档，不会让功能介绍显得过于“宣传页”。</p>
+            </div>
+            <div class="card">
+              <strong>适配内容</strong>
+              <p>安装步骤、配置项、工作流、命令行、桥接说明都比较自然。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

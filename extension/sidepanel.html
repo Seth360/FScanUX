@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Fxiaoke 多语质检助手</title>
+    <title>FScanUX</title>
     <link rel="stylesheet" href="sidepanel.css">
   </head>
   <body class="sp-page">
@@ -24,12 +24,26 @@
         <header class="sp-header">
           <div class="sp-title-wrap">
             <div class="sp-title-row">
-              <h1 class="sp-title">FX多语质检助手</h1>
+              <h1 class="sp-title">FScanUX</h1>
               <a class="sp-title-link" href="https://fuxc.team/" target="_blank" rel="noreferrer">FXUC.TEAM</a>
             </div>
-            <p class="sp-intro">一键检查多语设计质量，生成分析报告</p>
+            <p class="sp-intro">一键检查当前页面的 UI 设计、产品体验和多语质量</p>
           </div>
         </header>
+
+        <section class="sp-section sp-form">
+          <label>检查模式
+            <select id="analysisModeSelect">
+              <option value="comprehensive">综合评估</option>
+              <option value="design">设计体验</option>
+              <option value="product">产品功能评估</option>
+              <option value="multilingual">国际化体验</option>
+            </select>
+          </label>
+          <label>本次关注点
+            <textarea id="analysisFocusPrompt" rows="3" placeholder="例如：重点看信息层级、关键 CTA、功能闭环、空状态与异常反馈"></textarea>
+          </label>
+        </section>
 
         <div class="sp-actions">
           <button id="analyzeBtn" class="sp-button sp-button-primary">检查当前页面</button>
@@ -71,6 +85,7 @@
       </section>
       <footer class="sp-footer detail-footer">
         <div class="detail-footer-actions">
+          <button id="exportHtmlBtn" class="sp-button sp-button-secondary">导出HTML</button>
           <button id="createTapdStoryBtn" class="sp-button sp-button-secondary">创建需求</button>
           <button id="exportBtn" class="sp-button sp-button-primary">导出到备忘录</button>
           <button id="detailBackBtn" class="sp-button sp-button-secondary">返回</button>
@@ -111,8 +126,8 @@
               </summary>
               <div class="settings-group-body">
                 <label>Apple Notes Bridge URL<input id="appleNotesBridgeUrl" placeholder="http://127.0.0.1:3894/note"></label>
-                <label>Apple Notes 文件夹<input id="appleNotesFolder" placeholder="多语质检"></label>
-                <label>本地归档目录<input id="appleNotesArchiveDir" placeholder="~/Documents/Multilingual-QA-Reports"></label>
+                <label>Apple Notes 文件夹<input id="appleNotesFolder" placeholder="UI质检"></label>
+                <label>本地归档目录<input id="appleNotesArchiveDir" placeholder="~/Documents/UI-QA-Reports"></label>
                 <label>备忘录桥接超时毫秒<input id="bridgeTimeoutMs" placeholder="20000"></label>
               </div>
             </details>
@@ -134,7 +149,7 @@
                 <span class="settings-group-title">提示词模板</span>
               </summary>
               <div class="settings-group-body">
-                <p class="settings-group-help">通用模板可直接使用，也可以修改后另存为自己的模板。</p>
+                <p class="settings-group-help">内置模板可直接使用，也可以修改后另存为自己的模板。</p>
                 <div class="prompt-library-row">
                   <label class="prompt-library-field">模板库<select id="promptTemplateSelect"></select></label>
                 </div>

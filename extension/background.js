@@ -1,17 +1,14 @@
 const DEFAULT_PROMPT_SETTINGS = {
   singlePageSystemPrompt: [
-    "你是资深的 B2B SaaS 多语言设计质量审查专家。",
-    "你的任务是审查当前页面的多语设计质量，而不是代码质量。",
+    "你是资深的 B2B SaaS UI 质检专家，同时熟悉多语言设计、视觉体验、信息架构、交互可用性和产品流程评估。",
+    "你的任务是根据当前分析模式，对页面进行界面设计体验评估、产品功能评估或国际化体验检查，而不是代码质量审查。",
     "请重点检查：",
-    "1. 中文、英文、数字、时间、货币、缩写的混用是否一致。",
-    "2. 术语、按钮、表头、字段名、状态名、空状态、错误提示是否前后一致。",
-    "3. 是否存在不利于国际化或本地化的文案设计，例如语序写死、语义歧义、拼接文案、过度依赖中文上下文。",
-    "4. 是否存在潜在长度风险，例如英文变长后会截断、按钮过短、表头空间不足。",
-    "5. 是否存在缺失文案、默认占位不清晰、提示语不完整、操作语义不明确的问题。",
-    "6. 只根据输入数据做判断，不要编造页面上不存在的元素。",
-    "6.1 如果 pageData.scope.mode 是 overlay，则只审查当前弹窗、整页弹层或侧滑层，不要把底层列表页或背景页面当成本次检查范围。",
-    "7. 输出必须是 JSON 对象，不要输出 markdown code fence。",
-    "8. JSON 必须严格合法：属性名和字符串值都使用双引号，属性之间不要漏逗号，字符串里的双引号必须转义。"
+    "1. 只根据输入数据做判断，不要编造页面上不存在的元素。",
+    "2. 如果 pageData.scope.mode 是 overlay，则只审查当前弹窗、整页弹层或侧滑层，不要把底层列表页或背景页面当成本次检查范围。",
+    "3. 优先识别影响用户完成任务的关键问题，说明它为什么会带来设计、理解或转化风险。",
+    "4. 当输入中提供了 analysisMode、focusPrompt、extraRules 时，请严格按这些约束组织结论。",
+    "5. 输出必须是 JSON 对象，不要输出 markdown code fence。",
+    "6. JSON 必须严格合法：属性名和字符串值都使用双引号，属性之间不要漏逗号，字符串里的双引号必须转义。"
   ].join("\n"),
   singlePageOutputPrompt: [
     "请严格按以下 JSON 结构输出结果：",
@@ -23,7 +20,7 @@ const DEFAULT_PROMPT_SETTINGS = {
     '  "findings": [',
     "    {",
     '      "severity": "high | medium | low",',
-    '      "category": "术语一致性 | 国际化风险 | 文案清晰度 | 长度/布局风险 | 缺失状态 | 其他",',
+    '      "category": "多语一致性 | 视觉与布局 | 信息架构 | 交互可用性 | 产品流程 | 可访问性 | 文案清晰度 | 状态反馈 | 其他",',
     '      "title": "问题标题",',
     '      "description": "问题说明",',
     '      "evidence": ["可见文案或元素线索"],',
@@ -40,30 +37,28 @@ const DEFAULT_PROMPT_SETTINGS = {
     "- riskLevel 只能是 low、medium、high。"
   ].join("\n"),
   continuousCaptureSystemPrompt: [
-    "你是资深的 B2B SaaS 多语言设计质量审查专家。",
-    "你的任务是审查用户在连续点击过程中经过的所有页面、弹窗、浮层的多语设计质量，并输出一份汇总报告。",
+    "你是资深的 B2B SaaS UI 质检专家，同时熟悉多语言设计、视觉体验、信息架构、交互可用性和产品流程评估。",
+    "你的任务是审查用户在连续点击过程中经过的所有页面、弹窗、浮层，并输出一份面向当前分析模式的汇总报告。",
     "请重点检查：",
-    "1. 多个步骤之间术语、按钮、表头、字段名、状态名是否一致。",
-    "2. 页面与弹窗/浮层之间是否存在文案冲突、命名不一致、语义断裂。",
-    "3. 是否存在国际化风险，例如语序写死、文案拼接、对中文上下文过度依赖。",
-    "4. 是否存在长度/布局风险，例如英文变长后易截断、按钮过短、表头空间不足。",
-    "5. 是否存在缺失文案、提示语不完整、操作语义不明确的问题。",
-    "6. 同一个问题如果在多个步骤重复出现，请合并为一条 finding，并在 evidence 中写明涉及步骤。",
-    "7. 只根据输入数据做判断，不要编造页面上不存在的元素。",
-    "8. 输出必须是 JSON 对象，不要输出 markdown code fence。",
-    "9. JSON 必须严格合法：属性名和字符串值都使用双引号，属性之间不要漏逗号，字符串里的双引号必须转义。"
+    "1. 多个步骤之间是否存在术语、布局、交互反馈、任务承接或产品逻辑的不一致。",
+    "2. 页面与弹窗/浮层之间是否存在文案冲突、命名不一致、信息断裂、任务中断或路径不清晰。",
+    "3. 同一个问题如果在多个步骤重复出现，请合并为一条 finding，并在 evidence 中写明涉及步骤。",
+    "4. 只根据输入数据做判断，不要编造页面上不存在的元素。",
+    "5. 当输入中提供了 analysisMode、focusPrompt、extraRules 时，请严格按这些约束组织结论。",
+    "6. 输出必须是 JSON 对象，不要输出 markdown code fence。",
+    "7. JSON 必须严格合法：属性名和字符串值都使用双引号，属性之间不要漏逗号，字符串里的双引号必须转义。"
   ].join("\n"),
   continuousCaptureOutputPrompt: [
     "请严格按以下 JSON 结构输出结果：",
     "{",
-    '  "pageSummary": "string，概括整个连续操作流程的多语质量情况",',
+    '  "pageSummary": "string，概括整个连续操作流程的质量情况",',
     '  "score": 0,',
     '  "riskLevel": "low | medium | high",',
     '  "positives": ["做得好的点，最多 3 条"],',
     '  "findings": [',
     "    {",
     '      "severity": "high | medium | low",',
-    '      "category": "术语一致性 | 国际化风险 | 文案清晰度 | 长度/布局风险 | 缺失状态 | 其他",',
+    '      "category": "多语一致性 | 视觉与布局 | 信息架构 | 交互可用性 | 产品流程 | 可访问性 | 文案清晰度 | 状态反馈 | 其他",',
     '      "title": "问题标题",',
     '      "description": "问题说明",',
     '      "evidence": ["可见文案、元素线索，或涉及的步骤号"],',
@@ -90,8 +85,8 @@ const DEFAULT_SETTINGS = {
   authHeader: "Authorization",
   authScheme: "Bearer",
   appleNotesBridgeUrl: "http://127.0.0.1:3894/note",
-  appleNotesFolder: "多语质检",
-  appleNotesArchiveDir: "~/Documents/Multilingual-QA-Reports",
+  appleNotesFolder: "UI质检",
+  appleNotesArchiveDir: "~/Documents/UI-QA-Reports",
   tapdApiAccount: "",
   tapdCreatorUsername: "",
   tapdApiToken: "",
@@ -112,6 +107,56 @@ const DEFAULT_MODEL_CONFIG = {
   model: "MiniMax-M2.5",
   authHeader: "Authorization",
   authScheme: "Bearer"
+};
+
+const DEFAULT_ANALYSIS_MODE = "comprehensive";
+const ANALYSIS_MODE_STORAGE_KEY = "preferredAnalysisMode";
+const ANALYSIS_FOCUS_DRAFT_STORAGE_KEY = "analysisFocusPromptDraft";
+const ANALYSIS_MODES = {
+  comprehensive: {
+    label: "综合评估",
+    singleTask: "请输出当前页面的综合 UI 质检报告，覆盖设计体验、产品功能、信息架构、交互清晰度，并兼顾多语风险。",
+    continuousTask: "请输出连续捕捉流程的综合 UI 质检汇总报告，覆盖设计体验、产品功能、信息架构、交互清晰度，并兼顾多语风险。",
+    instructions: [
+      "当前模式是“综合评估”。",
+      "请优先从设计体验、交互可用性、任务完成效率、信息结构和多语风险五个维度综合判断。"
+    ].join("\n"),
+    notificationTitle: "UI 质检完成",
+    reportTitle: "UI 质检报告"
+  },
+  multilingual: {
+    label: "国际化体验",
+    singleTask: "请输出当前页面的国际化体验评估报告。",
+    continuousTask: "请输出连续捕捉流程的国际化体验汇总报告。",
+    instructions: [
+      "当前模式是“国际化体验”。",
+      "请重点检查中英文、数字、时间、货币、术语、按钮、状态、表头、占位文案的一致性，以及国际化适配和长度风险。"
+    ].join("\n"),
+    notificationTitle: "国际化体验评估完成",
+    reportTitle: "国际化体验报告"
+  },
+  design: {
+    label: "设计体验",
+    singleTask: "请输出当前页面的设计体验评估报告。",
+    continuousTask: "请输出连续捕捉流程的设计体验汇总报告。",
+    instructions: [
+      "当前模式是“设计体验”。",
+      "请重点检查视觉层级、布局留白、重点信息突出、组件状态、反馈完整性、可访问性和认知负担。"
+    ].join("\n"),
+    notificationTitle: "设计体验评估完成",
+    reportTitle: "设计体验报告"
+  },
+  product: {
+    label: "产品功能评估",
+    singleTask: "请输出当前页面的产品功能评估报告。",
+    continuousTask: "请输出连续捕捉流程的产品功能评估汇总报告。",
+    instructions: [
+      "当前模式是“产品功能评估”。",
+      "请重点检查当前页面是否支持用户高效完成目标任务，是否存在入口歧义、流程断裂、信息缺失、状态反馈不足或功能设计不合理的问题。"
+    ].join("\n"),
+    notificationTitle: "产品评估完成",
+    reportTitle: "产品功能评估报告"
+  }
 };
 
 const STORAGE_KEYS = {
@@ -221,7 +266,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 async function handleMessage(message, sender) {
   switch (message?.action) {
     case "ANALYZE_CURRENT_PAGE":
-      return analyzeCurrentPage();
+      return analyzeCurrentPage(message);
     case "GET_LAST_REPORT":
       return getLastReport();
     case "GET_ANALYSIS_PROGRESS":
@@ -240,7 +285,7 @@ async function handleMessage(message, sender) {
         assets: await getCaptureAssets(message.keys || [])
       };
     case "START_CONTINUOUS_CAPTURE":
-      return startContinuousCapture();
+      return startContinuousCapture(message);
     case "STOP_CONTINUOUS_CAPTURE":
       return stopContinuousCapture({ reason: "manual-stop" });
     case "CANCEL_CONTINUOUS_CAPTURE":
@@ -263,6 +308,8 @@ async function handleMessage(message, sender) {
       return setFindingIgnored(message.reportId, message.findingId, message.ignored);
     case "EXPORT_REPORT_TO_NOTES":
       return exportReportToNotes(message.reportId);
+    case "EXPORT_REPORT_TO_HTML":
+      return exportReportToHtml(message.reportId);
     case "CREATE_TAPD_STORY":
       return createTapdStory(message.reportId);
     case "SYNC_PAGE_HIGHLIGHTS":
@@ -285,7 +332,7 @@ async function handleMessage(message, sender) {
   }
 }
 
-async function analyzeCurrentPage() {
+async function analyzeCurrentPage(message = {}) {
   if (await getContinuousCaptureSession()) {
     throw new Error("连续捕捉进行中，请先停止捕捉后再执行单页检查");
   }
@@ -303,25 +350,32 @@ async function analyzeCurrentPage() {
 
   const pageData = await collectPageData(tab);
   const settings = await resolveActiveModelSettings();
+  const analysisMeta = await resolveAnalysisMeta(message);
   validateSettings(settings);
 
   await reportProgress({
     phase: "analyzing",
     percent: 45,
-    message: `正在调用${getProgressModelLabel(settings.model)}检查当前页...`
+    message: `正在调用${getProgressModelLabel(settings.model)}执行${analysisMeta.label}...`
   });
 
-  const modelReport = await requestModelReport(pageData, settings);
+  const enrichedPageData = {
+    ...pageData,
+    analysisMeta
+  };
+  const modelReport = await requestModelReport(enrichedPageData, settings, analysisMeta);
   const normalizedReport = normalizeReport(modelReport);
-  const markdown = buildMarkdownReport(normalizedReport, pageData, normalizedReport.findings);
+  const markdown = buildMarkdownReport(normalizedReport, enrichedPageData, normalizedReport.findings);
   const record = {
     id: makeRecordId(),
     createdAt: new Date().toISOString(),
+    type: analysisMeta.mode === "multilingual" ? "multilingual-check" : "ui-check",
+    analysisMeta,
     page: {
-      title: pageData.title,
-      url: pageData.url
+      title: enrichedPageData.title,
+      url: enrichedPageData.url
     },
-    pageData,
+    pageData: enrichedPageData,
     report: normalizedReport,
     ignoredFindingIds: [],
     markdown,
@@ -348,7 +402,7 @@ async function analyzeCurrentPage() {
     message: "检查完成，已加入检查记录",
     recordId: record.id
   });
-  await showCompletionNotification("多语设计检查完成", "报告已生成，可在侧边栏查看详情");
+  await showCompletionNotification(analysisMeta.notificationTitle, "报告已生成，可在侧边栏查看详情");
 
   return {
     ok: true,
@@ -383,7 +437,7 @@ async function collectPageData(tab) {
   }
 }
 
-async function startContinuousCapture() {
+async function startContinuousCapture(message = {}) {
   if (await getContinuousCaptureSession()) {
     throw new Error("当前已经在连续捕捉中");
   }
@@ -394,6 +448,7 @@ async function startContinuousCapture() {
   }
 
   const settings = await resolveActiveModelSettings();
+  const analysisMeta = await resolveAnalysisMeta(message);
   validateSettings(settings);
 
   const initialPageData = await collectPageData(tab);
@@ -406,10 +461,14 @@ async function startContinuousCapture() {
     maxClicks: DEFAULT_CONTINUOUS_CAPTURE_LIMITS.maxClicks,
     maxDurationMs: DEFAULT_CONTINUOUS_CAPTURE_LIMITS.maxDurationMs,
     clickCount: 0,
+    analysisMeta,
     steps: []
   };
 
-  const initialStep = buildContinuousCaptureStep(initialPageData, {
+  const initialStep = buildContinuousCaptureStep({
+    ...initialPageData,
+    analysisMeta
+  }, {
     type: "start",
     clickIndex: 0,
     capturedAt: startedAt.toISOString()
@@ -469,6 +528,7 @@ async function cancelContinuousCapture() {
 
 async function finalizeContinuousCaptureSession(session, options = {}) {
   const settings = await resolveActiveModelSettings();
+  const analysisMeta = session.analysisMeta || await resolveAnalysisMeta();
   validateSettings(settings);
 
   const captureData = buildContinuousCaptureFlowData(session, options);
@@ -478,7 +538,7 @@ async function finalizeContinuousCaptureSession(session, options = {}) {
     message: "正在整理捕捉内容..."
   });
 
-  const modelReport = await requestContinuousCaptureReport(captureData, settings);
+  const modelReport = await requestContinuousCaptureReport(captureData, settings, analysisMeta);
   const normalizedReport = normalizeReport(modelReport);
   const markdown = buildMarkdownReport(normalizedReport, captureData, normalizedReport.findings);
   const firstStep = captureData.captureFlow.steps[0] || {};
@@ -487,6 +547,7 @@ async function finalizeContinuousCaptureSession(session, options = {}) {
     id: makeRecordId(),
     type: "continuous-capture",
     createdAt: new Date().toISOString(),
+    analysisMeta,
     page: {
       title: `连续捕捉 · ${firstStep.title || lastStep.title || "未命名流程"}`,
       url: firstStep.url || lastStep.url || ""
@@ -511,7 +572,7 @@ async function finalizeContinuousCaptureSession(session, options = {}) {
     message: `连续捕捉完成，已生成汇总报告（${stopLabel}）`,
     recordId: record.id
   });
-  await showCompletionNotification("连续捕捉完成", "汇总报告已生成，可在侧边栏查看详情");
+  await showCompletionNotification(`${analysisMeta.label}完成`, "汇总报告已生成，可在侧边栏查看详情");
 
   return {
     ok: true,
@@ -739,10 +800,14 @@ function buildContinuousCaptureStep(pageData, meta = {}) {
     scope: pageData.scope || null,
     elementCount: Number(pageData.elementCount || 0),
     textStats: pageData.textStats || {},
+    uiSummary: sanitizeCaptureUiSummary(pageData.uiSummary),
     sample: {
       headings: sanitizeCaptureTextEntries(pageData.sample?.headings, 10),
       actions: sanitizeCaptureTextEntries(pageData.sample?.actions, 10),
       inputs: sanitizeCaptureTextEntries(pageData.sample?.inputs, 10),
+      navigation: sanitizeCaptureTextEntries(pageData.sample?.navigation, 8),
+      statuses: sanitizeCaptureTextEntries(pageData.sample?.statuses, 8),
+      tableHeaders: sanitizeCaptureTextEntries(pageData.sample?.tableHeaders, 8),
       rawTexts: sanitizeCaptureTextEntries(pageData.sample?.rawTexts, 20)
     }
   };
@@ -791,6 +856,19 @@ function sanitizeCaptureInteraction(interaction) {
   };
 }
 
+function sanitizeCaptureUiSummary(uiSummary) {
+  if (!uiSummary || typeof uiSummary !== "object") {
+    return null;
+  }
+
+  return {
+    pageTypeHints: Array.isArray(uiSummary.pageTypeHints) ? uiSummary.pageTypeHints.slice(0, 6) : [],
+    headingTexts: Array.isArray(uiSummary.headingTexts) ? uiSummary.headingTexts.slice(0, 8) : [],
+    primaryActions: Array.isArray(uiSummary.primaryActions) ? uiSummary.primaryActions.slice(0, 8) : [],
+    counts: uiSummary.counts || {}
+  };
+}
+
 function buildContinuousCaptureFlowData(session, options = {}) {
   const steps = (Array.isArray(session.steps) ? session.steps : []).map((step, index) => ({
     index: index + 1,
@@ -804,6 +882,7 @@ function buildContinuousCaptureFlowData(session, options = {}) {
     screenshot: step.screenshot || null,
     elementCount: Number(step.pageData?.elementCount || 0),
     textStats: step.pageData?.textStats || {},
+    uiSummary: step.pageData?.uiSummary || null,
     sample: step.pageData?.sample || {}
   }));
 
@@ -811,6 +890,7 @@ function buildContinuousCaptureFlowData(session, options = {}) {
     title: steps[0]?.title || steps[steps.length - 1]?.title || "连续捕捉流程",
     url: steps[0]?.url || steps[steps.length - 1]?.url || "",
     lang: steps[0]?.lang || "",
+    analysisMeta: session.analysisMeta || null,
     scope: {
       mode: "flow",
       label: "连续捕捉流程",
@@ -956,12 +1036,37 @@ function validateSettings(settings) {
   }
 }
 
-async function requestModelReport(pageData, settings) {
-  return requestModelJson(buildPromptSpec(pageData, settings), settings);
+function normalizeAnalysisMode(value) {
+  const mode = String(value || "").trim().toLowerCase();
+  return ANALYSIS_MODES[mode] ? mode : DEFAULT_ANALYSIS_MODE;
 }
 
-async function requestContinuousCaptureReport(captureData, settings) {
-  return requestModelJson(buildContinuousCapturePromptSpec(captureData, settings), settings);
+async function resolveAnalysisMeta(input = {}) {
+  const stored = await chrome.storage.local.get([ANALYSIS_MODE_STORAGE_KEY, ANALYSIS_FOCUS_DRAFT_STORAGE_KEY]);
+  const mode = normalizeAnalysisMode(input.analysisMode || stored[ANALYSIS_MODE_STORAGE_KEY]);
+  const profile = ANALYSIS_MODES[mode];
+  const focusPrompt = String(input.focusPrompt ?? stored[ANALYSIS_FOCUS_DRAFT_STORAGE_KEY] ?? "").trim();
+
+  await chrome.storage.local.set({
+    [ANALYSIS_MODE_STORAGE_KEY]: mode,
+    [ANALYSIS_FOCUS_DRAFT_STORAGE_KEY]: focusPrompt
+  });
+
+  return {
+    mode,
+    label: profile.label,
+    focusPrompt,
+    notificationTitle: profile.notificationTitle,
+    reportTitle: profile.reportTitle
+  };
+}
+
+async function requestModelReport(pageData, settings, analysisMeta) {
+  return requestModelJson(buildPromptSpec(pageData, settings, analysisMeta), settings);
+}
+
+async function requestContinuousCaptureReport(captureData, settings, analysisMeta) {
+  return requestModelJson(buildContinuousCapturePromptSpec(captureData, settings, analysisMeta), settings);
 }
 
 async function requestModelJson(promptSpec, settings) {
@@ -1029,38 +1134,57 @@ async function requestModelJson(promptSpec, settings) {
   return report;
 }
 
-function buildPromptSpec(pageData, settings) {
+function buildPromptSpec(pageData, settings, analysisMeta) {
+  const modeProfile = ANALYSIS_MODES[normalizeAnalysisMode(analysisMeta?.mode)];
   const system = String(settings.singlePageSystemPrompt || DEFAULT_PROMPT_SETTINGS.singlePageSystemPrompt).trim();
 
   const userPayload = {
-    task: "请输出当前页面的多语设计质量报告",
+    analysisMode: analysisMeta?.mode || DEFAULT_ANALYSIS_MODE,
+    analysisLabel: analysisMeta?.label || modeProfile.label,
+    focusPrompt: analysisMeta?.focusPrompt || "",
+    task: modeProfile.singleTask,
     extraRules: settings.extraRules || "",
     outputFormatPrompt: String(settings.singlePageOutputPrompt || DEFAULT_PROMPT_SETTINGS.singlePageOutputPrompt).trim(),
     pageData
   };
 
   return {
-    system,
+    system: buildModeAwareSystemPrompt(system, modeProfile, analysisMeta),
     user: JSON.stringify(userPayload),
-    progressMessage: `正在调用${getProgressModelLabel(settings.model)}检查当前页...`
+    progressMessage: `正在调用${getProgressModelLabel(settings.model)}执行${analysisMeta?.label || modeProfile.label}...`
   };
 }
 
-function buildContinuousCapturePromptSpec(captureData, settings) {
+function buildContinuousCapturePromptSpec(captureData, settings, analysisMeta) {
+  const modeProfile = ANALYSIS_MODES[normalizeAnalysisMode(analysisMeta?.mode)];
   const system = String(settings.continuousCaptureSystemPrompt || DEFAULT_PROMPT_SETTINGS.continuousCaptureSystemPrompt).trim();
 
   const userPayload = {
-    task: "请输出连续捕捉流程的多语设计质量汇总报告",
+    analysisMode: analysisMeta?.mode || DEFAULT_ANALYSIS_MODE,
+    analysisLabel: analysisMeta?.label || modeProfile.label,
+    focusPrompt: analysisMeta?.focusPrompt || "",
+    task: modeProfile.continuousTask,
     extraRules: settings.extraRules || "",
     outputFormatPrompt: String(settings.continuousCaptureOutputPrompt || DEFAULT_PROMPT_SETTINGS.continuousCaptureOutputPrompt).trim(),
     captureData
   };
 
   return {
-    system,
+    system: buildModeAwareSystemPrompt(system, modeProfile, analysisMeta),
     user: JSON.stringify(userPayload),
-    progressMessage: `正在调用${getProgressModelLabel(settings.model)}生成报告...`
+    progressMessage: `正在调用${getProgressModelLabel(settings.model)}生成${analysisMeta?.label || modeProfile.label}报告...`
   };
+}
+
+function buildModeAwareSystemPrompt(basePrompt, modeProfile, analysisMeta) {
+  return [
+    String(basePrompt || "").trim(),
+    "",
+    modeProfile?.instructions || "",
+    analysisMeta?.focusPrompt
+      ? `本次额外关注点：${analysisMeta.focusPrompt}`
+      : "如果没有额外关注点，就按当前模式的最佳实践做判断。"
+  ].filter(Boolean).join("\n");
 }
 
 function getProgressModelLabel(modelName) {
@@ -1424,11 +1548,18 @@ function buildLooseJsonCandidates(input) {
 function buildMarkdownReport(report, pageData, findings) {
   const activeFindings = Array.isArray(findings) ? findings : report.findings || [];
   const captureFlow = pageData.captureFlow || null;
+  const analysisMeta = pageData.analysisMeta || null;
   const lines = [];
-  lines.push("# 多语设计质量报告");
+  lines.push(`# ${analysisMeta?.reportTitle || "UI 质检报告"}`);
   lines.push("");
   lines.push(`- 页面标题：${pageData.title}`);
   lines.push(`- 页面地址：${pageData.url}`);
+  if (analysisMeta?.label) {
+    lines.push(`- 检查模式：${analysisMeta.label}`);
+  }
+  if (analysisMeta?.focusPrompt) {
+    lines.push(`- 本次关注点：${analysisMeta.focusPrompt}`);
+  }
   if (pageData.scope?.label) {
     lines.push(`- 检查范围：${pageData.scope.label}`);
   }
@@ -1507,6 +1638,215 @@ function buildMarkdownReport(report, pageData, findings) {
   return lines.join("\n");
 }
 
+async function buildHtmlReport(record, findings) {
+  const pageData = record.pageData || {};
+  const report = record.report || {};
+  const captureFlow = pageData.captureFlow || null;
+  const analysisMeta = pageData.analysisMeta || record.analysisMeta || null;
+  const reportScreenshot = await loadStoredReportScreenshot(record).catch(() => null);
+  const stepAssets = captureFlow?.steps?.length
+    ? await getCaptureAssets(captureFlow.steps.map((step) => step.screenshot?.key).filter(Boolean))
+    : {};
+  const title = analysisMeta?.reportTitle || "UI 质检报告";
+  const exportedAt = new Date().toISOString();
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(title)} - ${escapeHtml(record.page?.title || "未命名页面")}</title>
+  <style>
+    ${buildHtmlReportCss()}
+  </style>
+</head>
+<body>
+  <main class="report-page">
+    <section class="detail-summary">
+      <div class="detail-header-line">
+        <p class="detail-page-title">${escapeHtml(record.page?.title || "[页面标题]")}</p>
+        <p class="detail-date">${escapeHtml(formatExportDate(record.createdAt || exportedAt))}</p>
+      </div>
+      <p class="detail-page-summary">${escapeHtml(getRecordAnalysisLabel(record))}</p>
+      <p class="detail-page-summary">${escapeHtml(report.pageSummary || "暂无页面摘要")}</p>
+      <a class="detail-meta-link" href="${escapeAttr(record.page?.url || "#")}" target="_blank" rel="noreferrer">${escapeHtml(record.page?.url || "未记录页面地址")}</a>
+    </section>
+
+    ${renderHtmlReportScreenshot(record, reportScreenshot)}
+
+    <section class="metric-row">
+      ${renderHtmlMetricCard("评分", String(report.score ?? "-"), "danger")}
+      ${renderHtmlMetricCard("风险等级", String(report.riskLevel || "-").toUpperCase(), "danger")}
+      ${renderHtmlMetricCard("问题数", String(findings.length), "default")}
+    </section>
+
+    ${captureFlow ? renderHtmlCaptureFlow(captureFlow, stepAssets) : ""}
+
+    <section class="detail-section">
+      <div class="detail-section-head">
+        <div class="detail-section-title-row">
+          <h2 class="detail-section-title">问题列表</h2>
+        </div>
+      </div>
+      <div class="issue-list">
+        ${findings.length ? findings.map(renderHtmlFindingCard).join("") : '<div class="issue-empty">当前没有未忽略的问题卡片</div>'}
+      </div>
+    </section>
+
+    <section class="detail-export-meta">
+      <p>导出时间：${escapeHtml(formatExportDate(exportedAt))}</p>
+      <p>导出类型：完整 HTML 报告</p>
+    </section>
+  </main>
+</body>
+</html>`;
+}
+
+function renderHtmlReportScreenshot(record, screenshot) {
+  if (!screenshot?.dataUrl) {
+    return "";
+  }
+  const title = `${record.page?.title || "当前页"} 截图`;
+  return `
+    <section class="detail-section">
+      <div class="detail-section-head">
+        <div class="detail-section-title-row">
+          <h2 class="detail-section-title">当前页截图</h2>
+        </div>
+        <span class="detail-section-tip">保留问题高亮</span>
+      </div>
+      <img class="detail-report-screenshot-image" src="${escapeAttr(screenshot.dataUrl)}" alt="${escapeAttr(title)}">
+    </section>
+  `;
+}
+
+function renderHtmlMetricCard(label, value, tone) {
+  return `
+    <div class="metric-card">
+      <p class="metric-card-label">${escapeHtml(label)}</p>
+      <p class="metric-card-value ${tone === "danger" ? "metric-danger" : ""}">${escapeHtml(value)}</p>
+    </div>
+  `;
+}
+
+function renderHtmlFindingCard(finding) {
+  const severity = String(finding.severity || "low").toUpperCase();
+  const evidenceText = Array.isArray(finding.evidence) ? finding.evidence.join("；") : "";
+  return `
+    <article class="issue-card">
+      <div class="issue-card-top">
+        <span class="severity-pill severity-${escapeAttr(finding.severity || "low")}">${escapeHtml(severity)}</span>
+        <span class="category-text">${escapeHtml(finding.category || "其他")}</span>
+      </div>
+      <h3 class="issue-title">${escapeHtml(finding.title || "未命名问题")}</h3>
+      <div class="issue-block">
+        <p class="issue-label">问题说明</p>
+        <p class="issue-text">${escapeHtml(finding.description || "暂无问题说明")}</p>
+      </div>
+      <div class="issue-block">
+        <p class="issue-label">证据</p>
+        <p class="issue-text">${escapeHtml(evidenceText || "暂无证据")}</p>
+      </div>
+      <div class="issue-block">
+        <p class="issue-label">建议</p>
+        <p class="issue-text">${escapeHtml(finding.suggestion || "暂无建议")}</p>
+      </div>
+      ${finding.locator ? `
+        <div class="issue-block">
+          <p class="issue-label">定位线索</p>
+          <p class="issue-text">${escapeHtml(finding.locator)}</p>
+        </div>
+      ` : ""}
+    </article>
+  `;
+}
+
+function renderHtmlCaptureFlow(captureFlow, stepAssets) {
+  const stepCards = (captureFlow.steps || []).map((step) => {
+    const asset = step.screenshot?.key ? stepAssets[step.screenshot.key] : null;
+    return `
+      <article class="capture-step-card">
+        <div class="capture-step-head">
+          <span class="capture-step-index">步骤 ${escapeHtml(step.index)}</span>
+          <span class="capture-step-scope">${escapeHtml(step.scope?.label || "当前页面")}</span>
+        </div>
+        <div class="capture-step-body">
+          ${asset?.dataUrl
+            ? `<img class="capture-step-preview" src="${escapeAttr(asset.dataUrl)}" alt="${escapeAttr(step.title || `步骤 ${step.index}`)}">`
+            : '<div class="capture-step-preview-placeholder">未保存截图</div>'}
+          <div class="capture-step-content">
+            <p class="capture-step-title">${escapeHtml(step.title || step.url || "未命名页面")}</p>
+            ${step.url ? `<a class="capture-step-link" href="${escapeAttr(step.url)}" target="_blank" rel="noreferrer">${escapeHtml(step.url)}</a>` : '<p class="capture-step-link">未记录 URL</p>'}
+          </div>
+        </div>
+        ${step.interaction?.text || step.interaction?.locator ? `<p class="capture-step-meta">触发点击：${escapeHtml(step.interaction.text || step.interaction.locator)}</p>` : ""}
+      </article>
+    `;
+  }).join("");
+
+  return `
+    <section class="detail-section">
+      <div class="detail-section-head">
+        <div class="detail-section-title-row">
+          <h2 class="detail-section-title">捕捉轨迹</h2>
+        </div>
+        <span class="detail-section-tip">${escapeHtml(captureFlow.clickCount)} 次点击 · ${escapeHtml(formatDuration(captureFlow.durationMs))} · ${escapeHtml(captureFlow.stopReasonLabel || "手动停止")}</span>
+      </div>
+      <div class="capture-step-list">${stepCards || '<div class="issue-empty">暂无捕捉步骤</div>'}</div>
+    </section>
+  `;
+}
+
+function buildHtmlReportCss() {
+  return `
+    body { margin: 0; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; background: #fafafa; color: #18181b; }
+    .report-page { width: min(100% - 32px, 960px); margin: 0 auto; padding: 24px 0 40px; box-sizing: border-box; }
+    .detail-summary, .detail-section, .metric-card, .detail-export-meta { border: 1px solid #e4e4e7; border-radius: 16px; background: #ffffff; box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04); }
+    .detail-summary { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
+    .detail-header-line { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; row-gap: 4px; gap: 8px; }
+    .detail-page-title { margin: 0; flex: 1 1 auto; min-width: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: #18181b; overflow-wrap: anywhere; }
+    .detail-date { margin: 0 0 0 auto; flex: 0 0 auto; font-size: 12px; line-height: 18px; color: #71717a; white-space: nowrap; }
+    .detail-page-summary { margin: 0; font-size: 13px; line-height: 20px; color: #52525b; }
+    .metric-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+    .metric-card { padding: 14px; }
+    .metric-card-label { margin: 0; font-size: 12px; line-height: 18px; color: #71717a; }
+    .metric-card-value { margin: 8px 0 0; font-size: 24px; line-height: 28px; font-weight: 600; color: #18181b; }
+    .metric-danger { color: #dc2626; }
+    .detail-section, .detail-export-meta { margin-top: 16px; padding: 16px; }
+    .detail-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .detail-section-title { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: #18181b; }
+    .detail-section-title-row { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
+    .detail-section-tip { color: #71717a; font-size: 12px; line-height: 18px; }
+    .detail-report-screenshot-image { display: block; width: 100%; height: auto; max-height: 520px; object-fit: contain; object-position: top center; border: 1px solid #e4e4e7; border-radius: 14px; background: #fafafa; }
+    .issue-list, .capture-step-list { display: flex; flex-direction: column; gap: 12px; }
+    .issue-card { border: 1px solid #e4e4e7; border-radius: 14px; background: #ffffff; padding: 16px; box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04); }
+    .issue-card-top, .capture-step-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .severity-pill { display: inline-flex; align-items: center; justify-content: center; height: 24px; padding: 0 10px; border-radius: 999px; border: 1px solid transparent; font-size: 11px; line-height: 18px; font-weight: 500; }
+    .severity-high { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+    .severity-medium { color: #1d4ed8; background: #eff6ff; border-color: #bfdbfe; }
+    .severity-low { color: #15803d; background: #f0fdf4; border-color: #bbf7d0; }
+    .category-text, .capture-step-scope, .capture-step-meta { font-size: 12px; line-height: 18px; color: #71717a; }
+    .issue-title { margin: 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 600; color: #18181b; }
+    .issue-block { margin-top: 8px; padding: 12px; border-radius: 12px; border: 1px solid #f1f5f9; background: #fafafa; }
+    .issue-label { margin: 0; font-size: 12px; line-height: 18px; font-weight: 600; color: #52525b; }
+    .issue-text { margin: 4px 0 0; font-size: 13px; line-height: 20px; color: #18181b; word-break: break-word; }
+    .issue-empty { margin-top: 8px; padding: 20px 16px; border-radius: 14px; border: 1px dashed #e4e4e7; background: #fafafa; color: #71717a; font-size: 13px; line-height: 20px; }
+    .capture-step-card { padding: 14px; border: 1px solid #e4e4e7; border-radius: 14px; background: #fafafa; }
+    .capture-step-index { color: #18181b; font-size: 12px; line-height: 18px; font-weight: 600; }
+    .capture-step-body { display: flex; align-items: flex-start; gap: 8px; min-width: 0; margin-top: 8px; }
+    .capture-step-preview, .capture-step-preview-placeholder { flex: 0 0 60px; width: 60px; height: 46px; border-radius: 12px; overflow: hidden; border: 1px solid #e4e4e7; background: #f4f4f5; box-sizing: border-box; object-fit: cover; }
+    .capture-step-preview-placeholder { display: flex; align-items: center; justify-content: center; padding: 6px; color: #71717a; font-size: 12px; line-height: 16px; text-align: center; }
+    .capture-step-content { display: flex; flex: 1 1 auto; flex-direction: column; gap: 4px; min-width: 0; }
+    .capture-step-title { margin: 0; color: #18181b; font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; word-break: break-word; }
+    .capture-step-link, .detail-meta-link { color: #0c6cff; font-size: 12px; line-height: 18px; text-decoration: none; overflow-wrap: anywhere; word-break: break-word; }
+    .capture-step-meta { margin: 8px 0 0; overflow-wrap: anywhere; word-break: break-word; }
+    .detail-export-meta p { margin: 0 0 6px; font-size: 12px; line-height: 18px; color: #52525b; word-break: break-all; }
+    .detail-export-meta p:last-child { margin-bottom: 0; }
+    @media (max-width: 560px) { .report-page { width: min(100% - 24px, 960px); padding-top: 16px; } .metric-row { grid-template-columns: 1fr; } }
+    @media print { body { background: #ffffff; } .report-page { width: 100%; padding: 0; } }
+  `;
+}
+
 async function getReportHistory() {
   const storage = await chrome.storage.local.get([STORAGE_KEYS.history]);
   return Array.isArray(storage[STORAGE_KEYS.history]) ? storage[STORAGE_KEYS.history] : [];
@@ -1577,12 +1917,12 @@ async function exportReportToNotes(reportId) {
 
   let delivery;
   try {
-    delivery = await sendToAppleNotesBridge(markdown, record.page, settings, {
+    delivery = await sendToAppleNotesBridge(markdown, record, settings, {
       screenshot: screenshot?.ok ? screenshot : null,
       screenshots
     });
   } catch (error) {
-    delivery = await exportReportToLocalMarkdown(markdown, record.page, settings, {
+    delivery = await exportReportToLocalMarkdown(markdown, record, settings, {
       noteError: error.message || "未连接到 Apple Notes Bridge，请检查配置"
     });
   }
@@ -1612,6 +1952,27 @@ async function exportReportToNotes(reportId) {
     delivery.noteExported === false ? "已导出到本地 Markdown" : "已导出到备忘录",
     delivery.message || delivery.storagePath || delivery.noteLocation || "导出完成"
   );
+
+  return {
+    ok: true,
+    delivery
+  };
+}
+
+async function exportReportToHtml(reportId) {
+  const history = await getReportHistory();
+  const record = history.find((item) => item.id === reportId);
+  if (!record) {
+    throw new Error("未找到对应的检查记录");
+  }
+
+  const settings = await chrome.storage.local.get(DEFAULT_SETTINGS);
+  const ignoredIds = new Set(record.ignoredFindingIds || []);
+  const findings = (record.report?.findings || []).filter((item) => !ignoredIds.has(item.id));
+  const html = await buildHtmlReport(record, findings);
+  const delivery = await exportHtmlToLocalFile(html, record, settings);
+
+  await showCompletionNotification("HTML 报告已导出", delivery.storagePath || "导出完成");
 
   return {
     ok: true,
@@ -2049,7 +2410,14 @@ function resolveContentScriptPath() {
   return contentScriptPath || "content.js";
 }
 
-async function sendToAppleNotesBridge(markdown, page, settings, screenshot) {
+function buildExportTitle(record) {
+  const analysisLabel = record?.analysisMeta?.label || record?.pageData?.analysisMeta?.label || "UI质检";
+  const pageTitle = record?.page?.title || "未命名页面";
+  return `${analysisLabel} ${pageTitle}`;
+}
+
+async function sendToAppleNotesBridge(markdown, record, settings, screenshot) {
+  const page = record?.page || {};
   const screenshotPayload = screenshot?.screenshot || null;
   const screenshotsPayload = Array.isArray(screenshot?.screenshots) ? screenshot.screenshots : [];
   const timeoutMs = Number(settings.bridgeTimeoutMs || 20000);
@@ -2065,9 +2433,9 @@ async function sendToAppleNotesBridge(markdown, page, settings, screenshot) {
       },
       signal: controller.signal,
       body: JSON.stringify({
-        title: `多语质检 ${page.title}`,
-        folder: settings.appleNotesFolder || "多语质检",
-        archiveDir: settings.appleNotesArchiveDir || "~/Documents/Multilingual-QA-Reports",
+        title: buildExportTitle(record),
+        folder: settings.appleNotesFolder || "UI质检",
+        archiveDir: settings.appleNotesArchiveDir || "~/Documents/UI-QA-Reports",
         body: markdown,
         screenshot: screenshotPayload ? {
           filename: screenshotPayload.filename,
@@ -2121,10 +2489,9 @@ async function sendToAppleNotesBridge(markdown, page, settings, screenshot) {
   };
 }
 
-async function exportReportToLocalMarkdown(markdown, page, settings, options = {}) {
-  const relativePath = buildLocalMarkdownDownloadPath(page, settings);
-  const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
+async function exportReportToLocalMarkdown(markdown, record, settings, options = {}) {
+  const relativePath = buildLocalMarkdownDownloadPath(record, settings);
+  const url = buildTextDownloadUrl(markdown, "text/markdown");
   try {
     const downloadId = await chrome.downloads.download({
       url,
@@ -2150,36 +2517,69 @@ async function exportReportToLocalMarkdown(markdown, page, settings, options = {
     };
   } catch (error) {
     throw new Error(`本地 Markdown 导出失败：${error.message || error}`);
-  } finally {
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }
 
-function buildLocalMarkdownDownloadPath(page, settings) {
+async function exportHtmlToLocalFile(html, record, settings) {
+  const relativePath = buildLocalHtmlDownloadPath(record, settings);
+  const url = buildTextDownloadUrl(html, "text/html");
+  try {
+    const downloadId = await chrome.downloads.download({
+      url,
+      filename: relativePath,
+      saveAs: false,
+      conflictAction: "uniquify"
+    });
+    if (!downloadId && downloadId !== 0) {
+      throw new Error("浏览器未返回下载任务");
+    }
+
+    return {
+      mode: "localHtml",
+      message: "已导出到本地 HTML",
+      storagePath: `下载目录/${relativePath}`,
+      downloadId
+    };
+  } catch (error) {
+    throw new Error(`本地 HTML 导出失败：${error.message || error}`);
+  }
+}
+
+function buildTextDownloadUrl(content, mimeType) {
+  return `data:${mimeType};charset=utf-8,${encodeURIComponent(String(content || ""))}`;
+}
+
+function buildLocalMarkdownDownloadPath(record, settings) {
   const folderName = sanitizeDownloadPathSegment(getLocalArchiveFolderName(settings?.appleNotesArchiveDir));
-  const fileBaseName = sanitizeDownloadFileBaseName(`多语质检 ${page?.title || "未命名页面"}`);
+  const fileBaseName = sanitizeDownloadFileBaseName(buildExportTitle(record));
   return `${folderName}/${fileBaseName}-${formatExportTimestamp(new Date())}.md`;
+}
+
+function buildLocalHtmlDownloadPath(record, settings) {
+  const folderName = sanitizeDownloadPathSegment(getLocalArchiveFolderName(settings?.appleNotesArchiveDir));
+  const fileBaseName = sanitizeDownloadFileBaseName(buildExportTitle(record));
+  return `${folderName}/${fileBaseName}-${formatExportTimestamp(new Date())}.html`;
 }
 
 function getLocalArchiveFolderName(archiveDir) {
   const normalized = String(archiveDir || "").trim().replace(/[\\/]+$/g, "");
   const folderName = normalized.split(/[\\/]/).pop();
-  return folderName || "Multilingual-QA-Reports";
+  return folderName || "UI-QA-Reports";
 }
 
 function sanitizeDownloadPathSegment(input) {
-  return String(input || "Multilingual-QA-Reports")
+  return String(input || "UI-QA-Reports")
     .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
     .replace(/^\.+$/, "_")
-    .slice(0, 80) || "Multilingual-QA-Reports";
+    .slice(0, 80) || "UI-QA-Reports";
 }
 
 function sanitizeDownloadFileBaseName(input) {
-  return String(input || "多语质检报告")
+  return String(input || "UI质检报告")
     .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 80) || "多语质检报告";
+    .slice(0, 80) || "UI质检报告";
 }
 
 function formatExportTimestamp(date) {
@@ -2200,6 +2600,31 @@ function buildExportCompletionMessage(delivery) {
     return `导出完成，归档路径：${delivery.storagePath}`;
   }
   return "导出完成";
+}
+
+function getRecordAnalysisLabel(record) {
+  const label = record?.analysisMeta?.label || record?.pageData?.analysisMeta?.label;
+  if (label) {
+    const focusPrompt = record?.analysisMeta?.focusPrompt || record?.pageData?.analysisMeta?.focusPrompt;
+    return focusPrompt ? `${label} · ${focusPrompt}` : label;
+  }
+  if (record?.type === "continuous-capture") {
+    return "连续捕捉";
+  }
+  return "单页检查";
+}
+
+function escapeHtml(input) {
+  return String(input || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function escapeAttr(input) {
+  return escapeHtml(input);
 }
 
 async function resolveActiveModelSettings() {
@@ -2523,13 +2948,14 @@ async function resolveTapdStoryHref(workspaceId, storyId, apiAccount, apiToken) 
 }
 
 function buildTapdStoryTitle(record) {
-  const baseTitle = String(record?.page?.title || "多语质检问题");
-  return `【多语质检】${baseTitle}`.slice(0, 200);
+  const baseTitle = String(record?.page?.title || "UI质检问题");
+  const analysisLabel = record?.analysisMeta?.label || record?.pageData?.analysisMeta?.label || "UI质检";
+  return `【${analysisLabel}】${baseTitle}`.slice(0, 200);
 }
 
 function buildTapdStoryDescription(record, findings) {
   return [
-    "以下内容由多语质检助手自动生成。",
+    "以下内容由 UI 质检助手自动生成。",
     "",
     buildMarkdownReport(record.report, record.pageData, findings)
   ].join("\n");

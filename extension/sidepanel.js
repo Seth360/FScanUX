@@ -23,8 +23,8 @@ const state = {
 
 const defaultFormValues = {
   appleNotesBridgeUrl: "http://127.0.0.1:3894/note",
-  appleNotesFolder: "多语质检",
-  appleNotesArchiveDir: "~/Documents/Multilingual-QA-Reports",
+  appleNotesFolder: "UI质检",
+  appleNotesArchiveDir: "~/Documents/UI-QA-Reports",
   tapdApiAccount: "",
   tapdCreatorUsername: "",
   tapdApiToken: "",
@@ -55,6 +55,8 @@ let modelConfigs = [];
 let activeModelConfigId = "";
 let progressTimer = null;
 let selectedPromptTemplateId = promptTemplateHelpers?.BUILTIN_TEMPLATE_ID || "builtin-default";
+const ANALYSIS_MODE_STORAGE_KEY = "preferredAnalysisMode";
+const ANALYSIS_FOCUS_DRAFT_STORAGE_KEY = "analysisFocusPromptDraft";
 
 const homeView = document.getElementById("homeView");
 const detailView = document.getElementById("detailView");
@@ -64,6 +66,8 @@ const emptyStateEl = document.getElementById("emptyState");
 const analyzeBtn = document.getElementById("analyzeBtn");
 const continuousCaptureBtn = document.getElementById("continuousCaptureBtn");
 const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+const analysisModeSelectEl = document.getElementById("analysisModeSelect");
+const analysisFocusPromptEl = document.getElementById("analysisFocusPrompt");
 const progressPanel = document.getElementById("progressPanel");
 const progressFillEl = document.getElementById("progressFill");
 const progressTextEl = document.getElementById("progressText");
@@ -72,6 +76,7 @@ const detailContentEl = document.getElementById("detailContent");
 const backBtn = document.getElementById("backBtn");
 const detailBackBtn = document.getElementById("detailBackBtn");
 const createTapdStoryBtn = document.getElementById("createTapdStoryBtn");
+const exportHtmlBtn = document.getElementById("exportHtmlBtn");
 const exportBtn = document.getElementById("exportBtn");
 const toastEl = document.getElementById("toast");
 const imageLightboxEl = document.getElementById("imageLightbox");
@@ -118,9 +123,12 @@ continuousCaptureBtn.addEventListener("click", (event) => {
 });
 continuousCaptureBtn.addEventListener("keydown", handleContinuousCaptureKeydown);
 clearHistoryBtn.addEventListener("click", handleClearHistory);
+analysisModeSelectEl?.addEventListener("change", handleAnalysisModeChange);
+analysisFocusPromptEl?.addEventListener("input", handleAnalysisFocusInput);
 backBtn.addEventListener("click", handleDetailBack);
 detailBackBtn.addEventListener("click", handleDetailBack);
 createTapdStoryBtn.addEventListener("click", handleCreateTapdStory);
+exportHtmlBtn.addEventListener("click", handleExportHtmlCurrent);
 exportBtn.addEventListener("click", handleExportCurrent);
 openSettingsBtn.addEventListener("click", openSettingsView);
 settingsBackBtn.addEventListener("click", showHomeView);
@@ -165,7 +173,8 @@ async function init() {
     loadHistory(),
     loadSettings(),
     loadCurrentProgress(),
-    loadContinuousCaptureSession()
+    loadContinuousCaptureSession(),
+    loadAnalysisPreferences()
   ]);
   setView(VIEW_HOME);
 }
@@ -192,6 +201,89 @@ async function loadContinuousCaptureSession() {
     state.captureSession = response.session || null;
     renderContinuousCaptureButton();
   }
+}
+
+async function loadAnalysisPreferences() {
+  const stored = await chrome.storage.local.get([
+    ANALYSIS_MODE_STORAGE_KEY,
+    ANALYSIS_FOCUS_DRAFT_STORAGE_KEY
+  ]);
+  if (analysisModeSelectEl) {
+    analysisModeSelectEl.value = stored[ANALYSIS_MODE_STORAGE_KEY] || "comprehensive";
+  }
+  if (analysisFocusPromptEl) {
+    analysisFocusPromptEl.value = stored[ANALYSIS_FOCUS_DRAFT_STORAGE_KEY] || "";
+  }
+  await syncAnalysisModeToPromptTemplate({ silent: true });
+}
+
+async function handleAnalysisModeChange() {
+  await chrome.storage.local.set({
+    [ANALYSIS_MODE_STORAGE_KEY]: analysisModeSelectEl?.value || "comprehensive",
+    [ANALYSIS_FOCUS_DRAFT_STORAGE_KEY]: analysisFocusPromptEl?.value?.trim?.() || ""
+  });
+  await syncAnalysisModeToPromptTemplate();
+}
+
+async function handleAnalysisFocusInput() {
+  await chrome.storage.local.set({
+    [ANALYSIS_FOCUS_DRAFT_STORAGE_KEY]: analysisFocusPromptEl?.value?.trim?.() || ""
+  });
+}
+
+function getCurrentAnalysisPayload() {
+  return {
+    analysisMode: analysisModeSelectEl?.value || "comprehensive",
+    focusPrompt: analysisFocusPromptEl?.value?.trim?.() || ""
+  };
+}
+
+async function ensurePromptTemplatesLoaded() {
+  if (state.promptTemplates.length) {
+    return;
+  }
+  const values = await chrome.storage.local.get([
+    promptTemplateHelpers?.PROMPT_TEMPLATE_STORAGE_KEY || "promptTemplates",
+    promptTemplateHelpers?.SELECTED_PROMPT_TEMPLATE_STORAGE_KEY || "selectedPromptTemplateId"
+  ]);
+  state.promptTemplates = promptTemplateHelpers?.normalizeStoredPromptTemplates?.(
+    values[promptTemplateHelpers?.PROMPT_TEMPLATE_STORAGE_KEY || "promptTemplates"] || []
+  ) || [];
+  selectedPromptTemplateId = values[promptTemplateHelpers?.SELECTED_PROMPT_TEMPLATE_STORAGE_KEY || "selectedPromptTemplateId"]
+    || selectedPromptTemplateId;
+}
+
+async function persistActivePromptSettings(values) {
+  const normalizedValues = promptTemplateHelpers?.clonePromptSettings?.(values) || values || {};
+  await chrome.storage.local.set(normalizedValues);
+}
+
+async function applyPromptTemplateAsActive(template, options = {}) {
+  if (!template) {
+    return false;
+  }
+  selectedPromptTemplateId = template.id;
+  applyPromptFieldValues(template.values);
+  renderPromptTemplateOptions();
+  await Promise.all([
+    persistSelectedPromptTemplateId(),
+    persistActivePromptSettings(template.values)
+  ]);
+  if (!options.silent) {
+    saveStatusEl.textContent = `已切换模板：${template.name}`;
+    showToast(`已切换模板：${template.name}`);
+  }
+  return true;
+}
+
+async function syncAnalysisModeToPromptTemplate(options = {}) {
+  await ensurePromptTemplatesLoaded();
+  const templateId = promptTemplateHelpers?.getBuiltinTemplateIdByAnalysisMode?.(analysisModeSelectEl?.value);
+  const template = findSelectedPromptTemplate(templateId);
+  if (!template) {
+    return;
+  }
+  await applyPromptTemplateAsActive(template, options);
 }
 
 async function loadSettings() {
@@ -296,12 +388,7 @@ async function handlePromptTemplateSelectionChange() {
     saveStatusEl.textContent = "未找到对应模板";
     return;
   }
-  selectedPromptTemplateId = template.id;
-  applyPromptFieldValues(template.values);
-  renderPromptTemplateOptions();
-  await persistSelectedPromptTemplateId();
-  saveStatusEl.textContent = `已切换模板：${template.name}`;
-  showToast(`已切换模板：${template.name}`);
+  await applyPromptTemplateAsActive(template);
 }
 
 async function handleSaveCurrentPromptTemplate() {
@@ -321,6 +408,7 @@ async function handleSaveCurrentPromptTemplate() {
       : item
   ));
   await persistPromptTemplates();
+  await persistActivePromptSettings(nextValues);
   renderPromptTemplateOptions();
   saveStatusEl.textContent = `已保存到模板：${template.name}`;
   showToast(`已保存到模板：${template.name}`);
@@ -345,6 +433,7 @@ async function handleSavePromptTemplate() {
   ];
   selectedPromptTemplateId = nextTemplate.id;
   await persistPromptTemplates();
+  await persistActivePromptSettings(nextTemplate.values);
   renderPromptTemplateOptions();
   if (promptTemplateSelectEl) {
     promptTemplateSelectEl.value = nextTemplate.id;
@@ -360,21 +449,13 @@ async function handleDeletePromptTemplate() {
     showToast("请先选择一个模板");
     return;
   }
-  if (template.id === (promptTemplateHelpers?.BUILTIN_TEMPLATE_ID || "builtin-default")) {
-    saveStatusEl.textContent = "通用模板不能删除";
-    showToast("通用模板不能删除");
+  if (template.builtIn) {
+    saveStatusEl.textContent = "内置模板不能删除";
+    showToast("内置模板不能删除");
     return;
   }
 
-  if (template.builtIn) {
-    state.promptTemplates = state.promptTemplates.map((item) => (
-      item.id === template.id
-        ? { ...item, deleted: true }
-        : item
-    ));
-  } else {
-    state.promptTemplates = state.promptTemplates.filter((item) => item.id !== template.id);
-  }
+  state.promptTemplates = state.promptTemplates.filter((item) => item.id !== template.id);
 
   const fallbackTemplate = findVisibleTemplateById(promptTemplateHelpers?.BUILTIN_TEMPLATE_ID || "builtin-default");
   selectedPromptTemplateId = fallbackTemplate?.id || (promptTemplateHelpers?.BUILTIN_TEMPLATE_ID || "builtin-default");
@@ -382,6 +463,7 @@ async function handleDeletePromptTemplate() {
     applyPromptFieldValues(fallbackTemplate.values);
   }
   await persistPromptTemplates();
+  await persistActivePromptSettings(fallbackTemplate?.values || getPromptFieldValues());
   renderPromptTemplateOptions();
   saveStatusEl.textContent = `已删除模板：${template.name}`;
   showToast(`已删除模板：${template.name}`);
@@ -405,6 +487,7 @@ async function handleResetPromptTemplate() {
   ));
   applyPromptFieldValues(initialValues);
   await persistPromptTemplates();
+  await persistActivePromptSettings(initialValues);
   renderPromptTemplateOptions();
   if (promptTemplateSelectEl) {
     promptTemplateSelectEl.value = template.id;
@@ -688,7 +771,10 @@ async function handleAnalyze() {
     updatedAt: new Date().toISOString()
   });
   try {
-    const response = await chrome.runtime.sendMessage({ action: "ANALYZE_CURRENT_PAGE" });
+    const response = await chrome.runtime.sendMessage({
+      action: "ANALYZE_CURRENT_PAGE",
+      ...getCurrentAnalysisPayload()
+    });
     if (!response?.ok) {
       throw new Error(response?.error || "执行失败");
     }
@@ -719,7 +805,10 @@ async function handleToggleContinuousCapture(event) {
 
   const action = state.captureSession ? "STOP_CONTINUOUS_CAPTURE" : "START_CONTINUOUS_CAPTURE";
   try {
-    const response = await chrome.runtime.sendMessage({ action });
+    const response = await chrome.runtime.sendMessage({
+      action,
+      ...getCurrentAnalysisPayload()
+    });
     if (!response?.ok) {
       throw new Error(response?.error || "连续捕捉操作失败");
     }
@@ -783,6 +872,30 @@ async function handleExportCurrent() {
     showToast(error.message || "导出失败");
   } finally {
     exportBtn.disabled = false;
+  }
+}
+
+async function handleExportHtmlCurrent() {
+  const record = getSelectedRecord();
+  if (!record) {
+    showToast("未找到当前质检报告");
+    return;
+  }
+
+  exportHtmlBtn.disabled = true;
+  try {
+    const response = await chrome.runtime.sendMessage({
+      action: "EXPORT_REPORT_TO_HTML",
+      reportId: record.id
+    });
+    if (!response?.ok) {
+      throw new Error(response?.error || "导出HTML失败");
+    }
+    showToast(response.delivery?.storagePath || "已导出HTML");
+  } catch (error) {
+    showToast(error.message || "导出HTML失败");
+  } finally {
+    exportHtmlBtn.disabled = false;
   }
 }
 
@@ -897,6 +1010,7 @@ function renderHome() {
         <p class="record-card-title">${escapeHtml(record.page.title || "[页面标题]")}</p>
         <span class="record-card-badge">${activeFindingCount}</span>
       </div>
+      <p class="record-card-time">${escapeHtml(getRecordAnalysisLabel(record))}</p>
       <p class="record-card-summary">${escapeHtml(record.report?.pageSummary || "暂无页面摘要")}</p>
       <p class="record-card-time">${formatDisplayDate(record.createdAt)}</p>
     `;
@@ -933,6 +1047,7 @@ function renderDetail() {
         <p class="detail-page-title">${escapeHtml(record.page.title || "[页面标题]")}</p>
         <p class="detail-date">${formatDisplayDate(record.createdAt)}</p>
       </div>
+      <p class="detail-page-summary">${escapeHtml(getRecordAnalysisLabel(record))}</p>
       <p class="detail-page-summary">${escapeHtml(record.report?.pageSummary || "暂无页面摘要")}</p>
     </section>
 
@@ -1373,7 +1488,7 @@ function findSelectedPromptTemplate(templateId = selectedPromptTemplateId) {
 function updatePromptTemplateActionState() {
   const selectedTemplate = findSelectedPromptTemplate();
   if (deletePromptTemplateBtn) {
-    deletePromptTemplateBtn.disabled = !selectedTemplate || selectedTemplate.id === (promptTemplateHelpers?.BUILTIN_TEMPLATE_ID || "builtin-default");
+    deletePromptTemplateBtn.disabled = !selectedTemplate || Boolean(selectedTemplate.builtIn);
   }
   if (saveCurrentPromptTemplateBtn) {
     saveCurrentPromptTemplateBtn.disabled = !selectedTemplate;
@@ -1483,6 +1598,18 @@ function bindDetailControls() {
   }
 }
 
+function getRecordAnalysisLabel(record) {
+  const label = record?.analysisMeta?.label || record?.pageData?.analysisMeta?.label;
+  if (label) {
+    const focusPrompt = record?.analysisMeta?.focusPrompt || record?.pageData?.analysisMeta?.focusPrompt;
+    return focusPrompt ? `${label} · ${focusPrompt}` : label;
+  }
+  if (record?.type === "continuous-capture") {
+    return "连续捕捉";
+  }
+  return "单页检查";
+}
+
 async function handleCreateTapdStory() {
   const record = getSelectedRecord();
   if (!record) {
@@ -1510,9 +1637,9 @@ async function handleCreateTapdStory() {
 }
 
 function getCategoryClass(category) {
-  if (category === "国际化风险") return "purple";
-  if (category === "文案清晰度") return "green";
-  if (category === "术语一致性") return "blue";
+  if (["国际化风险", "多语一致性", "产品流程"].includes(category)) return "purple";
+  if (["文案清晰度", "交互可用性", "状态反馈", "可访问性"].includes(category)) return "green";
+  if (["术语一致性", "视觉与布局", "信息架构"].includes(category)) return "blue";
   return "gray";
 }
 

@@ -11,6 +11,8 @@ const scoreEl = document.getElementById("score");
 const riskLevelEl = document.getElementById("riskLevel");
 const findingCountEl = document.getElementById("findingCount");
 const findingsEl = document.getElementById("findings");
+const analysisModeSelectEl = document.getElementById("analysisModeSelect");
+const analysisFocusPromptEl = document.getElementById("analysisFocusPrompt");
 const settingsPanel = document.getElementById("settingsPanel");
 const saveSettingsBtn = document.getElementById("saveSettingsBtn");
 const saveStatusEl = document.getElementById("saveStatus");
@@ -44,6 +46,8 @@ const saveModelConfigBtn = document.getElementById("saveModelConfigBtn");
 const cancelModelConfigBtn = document.getElementById("cancelModelConfigBtn");
 const fetchModelsBtn = document.getElementById("fetchModelsBtn");
 const fetchedModelListEl = document.getElementById("fetchedModelList");
+const ANALYSIS_MODE_STORAGE_KEY = "preferredAnalysisMode";
+const ANALYSIS_FOCUS_DRAFT_STORAGE_KEY = "analysisFocusPromptDraft";
 
 const defaultFormValues = {
   sinkType: "appleNotes",
@@ -54,8 +58,8 @@ const defaultFormValues = {
   webdavUsername: "",
   webdavPassword: "",
   appleNotesBridgeUrl: "http://127.0.0.1:3894/note",
-  appleNotesFolder: "多语质检",
-  appleNotesArchiveDir: "~/Documents/Multilingual-QA-Reports",
+  appleNotesFolder: "UI质检",
+  appleNotesArchiveDir: "~/Documents/UI-QA-Reports",
   modelTimeoutMs: "60000",
   bridgeTimeoutMs: "20000",
   extraRules: "",
@@ -113,7 +117,10 @@ analyzeBtn.addEventListener("click", async () => {
   setStatus("正在执行检查，请保持当前页面打开");
   analyzeBtn.disabled = true;
   try {
-    const response = await chrome.runtime.sendMessage({ action: "ANALYZE_CURRENT_PAGE" });
+    const response = await chrome.runtime.sendMessage({
+      action: "ANALYZE_CURRENT_PAGE",
+      ...getCurrentAnalysisPayload()
+    });
     if (!response?.ok) {
       throw new Error(response?.error || "执行失败");
     }
@@ -154,7 +161,10 @@ continuousCaptureBtn.addEventListener("click", async (event) => {
 
   const action = captureSession ? "STOP_CONTINUOUS_CAPTURE" : "START_CONTINUOUS_CAPTURE";
   try {
-    const response = await chrome.runtime.sendMessage({ action });
+    const response = await chrome.runtime.sendMessage({
+      action,
+      ...getCurrentAnalysisPayload()
+    });
     if (!response?.ok) {
       throw new Error(response?.error || "连续捕捉操作失败");
     }
@@ -193,6 +203,10 @@ initPromptTabs();
 loadLastReport();
 loadCurrentProgress();
 loadContinuousCaptureSession();
+loadAnalysisPreferences();
+
+analysisModeSelectEl?.addEventListener("change", handleAnalysisModeChange);
+analysisFocusPromptEl?.addEventListener("input", handleAnalysisFocusInput);
 
 async function loadLastReport() {
   const response = await chrome.runtime.sendMessage({ action: "GET_LAST_REPORT" });
@@ -215,6 +229,89 @@ async function loadContinuousCaptureSession() {
     captureSession = response.session || null;
     renderContinuousCaptureButton();
   }
+}
+
+async function loadAnalysisPreferences() {
+  const stored = await chrome.storage.local.get([
+    ANALYSIS_MODE_STORAGE_KEY,
+    ANALYSIS_FOCUS_DRAFT_STORAGE_KEY
+  ]);
+  if (analysisModeSelectEl) {
+    analysisModeSelectEl.value = stored[ANALYSIS_MODE_STORAGE_KEY] || "comprehensive";
+  }
+  if (analysisFocusPromptEl) {
+    analysisFocusPromptEl.value = stored[ANALYSIS_FOCUS_DRAFT_STORAGE_KEY] || "";
+  }
+  await syncAnalysisModeToPromptTemplate({ silent: true });
+}
+
+async function handleAnalysisModeChange() {
+  await chrome.storage.local.set({
+    [ANALYSIS_MODE_STORAGE_KEY]: analysisModeSelectEl?.value || "comprehensive",
+    [ANALYSIS_FOCUS_DRAFT_STORAGE_KEY]: analysisFocusPromptEl?.value?.trim?.() || ""
+  });
+  await syncAnalysisModeToPromptTemplate();
+}
+
+async function handleAnalysisFocusInput() {
+  await chrome.storage.local.set({
+    [ANALYSIS_FOCUS_DRAFT_STORAGE_KEY]: analysisFocusPromptEl?.value?.trim?.() || ""
+  });
+}
+
+function getCurrentAnalysisPayload() {
+  return {
+    analysisMode: analysisModeSelectEl?.value || "comprehensive",
+    focusPrompt: analysisFocusPromptEl?.value?.trim?.() || ""
+  };
+}
+
+async function ensurePromptTemplatesLoaded() {
+  if (promptTemplates.length) {
+    return;
+  }
+  const values = await chrome.storage.local.get([
+    promptTemplateHelpers?.PROMPT_TEMPLATE_STORAGE_KEY || "promptTemplates",
+    promptTemplateHelpers?.SELECTED_PROMPT_TEMPLATE_STORAGE_KEY || "selectedPromptTemplateId"
+  ]);
+  promptTemplates = promptTemplateHelpers?.normalizeStoredPromptTemplates?.(
+    values[promptTemplateHelpers?.PROMPT_TEMPLATE_STORAGE_KEY || "promptTemplates"] || []
+  ) || [];
+  selectedPromptTemplateId = values[promptTemplateHelpers?.SELECTED_PROMPT_TEMPLATE_STORAGE_KEY || "selectedPromptTemplateId"]
+    || selectedPromptTemplateId;
+}
+
+async function persistActivePromptSettings(values) {
+  const normalizedValues = promptTemplateHelpers?.clonePromptSettings?.(values) || values || {};
+  await chrome.storage.local.set(normalizedValues);
+}
+
+async function applyPromptTemplateAsActive(template, options = {}) {
+  if (!template) {
+    return false;
+  }
+  selectedPromptTemplateId = template.id;
+  applyPromptFieldValues(template.values);
+  renderPromptTemplateOptions();
+  await Promise.all([
+    persistSelectedPromptTemplateId(),
+    persistActivePromptSettings(template.values)
+  ]);
+  if (!options.silent) {
+    saveStatusEl.textContent = `已切换模板：${template.name}`;
+    setStatus(`已切换模板：${template.name}`);
+  }
+  return true;
+}
+
+async function syncAnalysisModeToPromptTemplate(options = {}) {
+  await ensurePromptTemplatesLoaded();
+  const templateId = promptTemplateHelpers?.getBuiltinTemplateIdByAnalysisMode?.(analysisModeSelectEl?.value);
+  const template = findSelectedPromptTemplate(templateId);
+  if (!template) {
+    return;
+  }
+  await applyPromptTemplateAsActive(template, options);
 }
 
 async function loadSettings() {
@@ -318,12 +415,7 @@ async function handlePromptTemplateSelectionChange() {
     setStatus("未找到对应模板");
     return;
   }
-  selectedPromptTemplateId = template.id;
-  applyPromptFieldValues(template.values);
-  renderPromptTemplateOptions();
-  await persistSelectedPromptTemplateId();
-  saveStatusEl.textContent = `已切换模板：${template.name}`;
-  setStatus(`已切换模板：${template.name}`);
+  await applyPromptTemplateAsActive(template);
 }
 
 async function handleSaveCurrentPromptTemplate() {
@@ -342,6 +434,7 @@ async function handleSaveCurrentPromptTemplate() {
       : item
   ));
   await persistPromptTemplates();
+  await persistActivePromptSettings(nextValues);
   renderPromptTemplateOptions();
   saveStatusEl.textContent = `已保存到模板：${template.name}`;
   setStatus(`已保存到模板：${template.name}`);
@@ -366,6 +459,7 @@ async function handleSavePromptTemplate() {
   ];
   selectedPromptTemplateId = nextTemplate.id;
   await persistPromptTemplates();
+  await persistActivePromptSettings(nextTemplate.values);
   renderPromptTemplateOptions();
   if (promptTemplateSelectEl) {
     promptTemplateSelectEl.value = nextTemplate.id;
@@ -380,20 +474,12 @@ async function handleDeletePromptTemplate() {
     setStatus("请先选择一个模板");
     return;
   }
-  if (template.id === (promptTemplateHelpers?.BUILTIN_TEMPLATE_ID || "builtin-default")) {
-    setStatus("通用模板不能删除");
+  if (template.builtIn) {
+    setStatus("内置模板不能删除");
     return;
   }
 
-  if (template.builtIn) {
-    promptTemplates = promptTemplates.map((item) => (
-      item.id === template.id
-        ? { ...item, deleted: true }
-        : item
-    ));
-  } else {
-    promptTemplates = promptTemplates.filter((item) => item.id !== template.id);
-  }
+  promptTemplates = promptTemplates.filter((item) => item.id !== template.id);
 
   const fallbackTemplate = findVisibleTemplateById(promptTemplateHelpers?.BUILTIN_TEMPLATE_ID || "builtin-default");
   selectedPromptTemplateId = fallbackTemplate?.id || (promptTemplateHelpers?.BUILTIN_TEMPLATE_ID || "builtin-default");
@@ -401,6 +487,7 @@ async function handleDeletePromptTemplate() {
     applyPromptFieldValues(fallbackTemplate.values);
   }
   await persistPromptTemplates();
+  await persistActivePromptSettings(fallbackTemplate?.values || getPromptFieldValues());
   renderPromptTemplateOptions();
   saveStatusEl.textContent = `已删除模板：${template.name}`;
   setStatus(`已删除模板：${template.name}`);
@@ -423,6 +510,7 @@ async function handleResetPromptTemplate() {
   ));
   applyPromptFieldValues(initialValues);
   await persistPromptTemplates();
+  await persistActivePromptSettings(initialValues);
   renderPromptTemplateOptions();
   if (promptTemplateSelectEl) {
     promptTemplateSelectEl.value = template.id;
@@ -820,7 +908,7 @@ function findSelectedPromptTemplate(templateId = selectedPromptTemplateId) {
 function updatePromptTemplateActionState() {
   const selectedTemplate = findSelectedPromptTemplate();
   if (deletePromptTemplateBtn) {
-    deletePromptTemplateBtn.disabled = !selectedTemplate || selectedTemplate.id === (promptTemplateHelpers?.BUILTIN_TEMPLATE_ID || "builtin-default");
+    deletePromptTemplateBtn.disabled = !selectedTemplate || Boolean(selectedTemplate.builtIn);
   }
   if (saveCurrentPromptTemplateBtn) {
     saveCurrentPromptTemplateBtn.disabled = !selectedTemplate;

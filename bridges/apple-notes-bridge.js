@@ -46,10 +46,10 @@ function readJsonBody(req) {
 }
 
 async function handleNoteRequest(payload) {
-  const title = String(payload.title || "多语质检报告");
-  const folder = String(payload.folder || "多语质检");
+  const title = String(payload.title || "UI质检报告");
+  const folder = String(payload.folder || "UI质检");
   const body = String(payload.body || "");
-  const archiveDir = expandHomeDir(String(payload.archiveDir || "~/Documents/Multilingual-QA-Reports"));
+  const archiveDir = expandHomeDir(String(payload.archiveDir || "~/Documents/UI-QA-Reports"));
   const screenshots = normalizeScreenshotsPayload(payload);
   const archive = await saveArchiveArtifacts(title, body, archiveDir, screenshots);
   try {

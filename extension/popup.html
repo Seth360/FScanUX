@@ -3,13 +3,26 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Fxiaoke 多语质检助手</title>
+    <title>FScanUX</title>
     <link rel="stylesheet" href="styles.css">
   </head>
   <body class="popup-body">
     <main class="panel">
-      <h1>Fxiaoke 多语质检助手</h1>
-      <p class="muted">检查当前页面的多语设计质量，并输出到你的记事本。</p>
+      <h1>FScanUX</h1>
+      <p class="muted">检查当前页面的 UI 设计、产品体验和多语质量，生成结构化评估结果。</p>
+      <section class="form-section">
+        <label>检查模式
+          <select id="analysisModeSelect">
+            <option value="comprehensive">综合评估</option>
+            <option value="design">设计体验</option>
+            <option value="product">产品功能评估</option>
+            <option value="multilingual">国际化体验</option>
+          </select>
+        </label>
+        <label>本次关注点
+          <textarea id="analysisFocusPrompt" rows="3" placeholder="例如：重点看信息层级、主按钮优先级、空状态引导、是否利于新用户完成任务"></textarea>
+        </label>
+      </section>
       <div class="row action-row">
         <button id="analyzeBtn" class="primary">检查当前页面</button>
         <div id="continuousCaptureBtn" class="capture-button" role="button" tabindex="0">
@@ -84,8 +97,8 @@
           </summary>
           <div class="form-section-body">
             <label>Apple Notes Bridge URL<input id="appleNotesBridgeUrl" placeholder="http://127.0.0.1:3894/note"></label>
-            <label>Apple Notes 文件夹<input id="appleNotesFolder" placeholder="多语质检"></label>
-            <label>本地归档目录<input id="appleNotesArchiveDir" placeholder="~/Documents/Multilingual-QA-Reports"></label>
+            <label>Apple Notes 文件夹<input id="appleNotesFolder" placeholder="UI质检"></label>
+            <label>本地归档目录<input id="appleNotesArchiveDir" placeholder="~/Documents/UI-QA-Reports"></label>
             <label>备忘录桥接超时毫秒<input id="bridgeTimeoutMs" placeholder="20000"></label>
           </div>
         </details>
@@ -115,7 +128,7 @@
             <span class="form-section-title">提示词模板</span>
           </summary>
           <div class="form-section-body">
-            <p class="muted compact-muted">通用模板可直接使用，也可以修改后另存为自己的模板。</p>
+            <p class="muted compact-muted">内置模板可直接使用，也可以修改后另存为自己的模板。</p>
             <div class="row prompt-library-row">
               <label class="prompt-library-field">模板库<select id="promptTemplateSelect"></select></label>
             </div>

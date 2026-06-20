@@ -150,6 +150,11 @@ function collectPageData() {
       pushText(node.tagName.toLowerCase(), node.innerText, buildLocator(node));
     });
 
+  queryAllInScope(scopeRoot, "h1, h2, h3, h4, h5, h6, [class*='title'], [class*='heading']")
+    .forEach((node) => {
+      pushText("heading", node.innerText, buildLocator(node));
+    });
+
   queryAllInScope(scopeRoot, "input, textarea")
     .forEach((node) => {
       pushText("placeholder", node.getAttribute("placeholder"), buildLocator(node));
@@ -164,13 +169,27 @@ function collectPageData() {
       pushText("data-title", node.getAttribute("data-title"), buildLocator(node));
     });
 
+  queryAllInScope(scopeRoot, "nav a, [role='navigation'] a, [role='tab'], .ant-tabs-tab, .el-tabs__item")
+    .forEach((node) => {
+      pushText(node.matches("[role='tab'], .ant-tabs-tab, .el-tabs__item") ? "tab" : "nav", node.innerText, buildLocator(node));
+    });
+
+  queryAllInScope(scopeRoot, ".ant-tag, .ant-badge, .el-tag, .fx-tag, [role='status'], [class*='status'], [class*='badge']")
+    .forEach((node) => {
+      pushText(node.matches(".ant-badge, [class*='badge']") ? "badge" : "status", node.innerText, buildLocator(node));
+    });
+
   const deduped = dedupeTexts(texts);
   const sample = {
-    headings: pickByKind(deduped, ["label", "th"]).slice(0, 20),
+    headings: pickByKind(deduped, ["heading", "label", "th"]).slice(0, 20),
     actions: pickByKind(deduped, ["button", "a"]).slice(0, 20),
     inputs: pickByKind(deduped, ["placeholder", "aria-label", "value"]).slice(0, 20),
+    navigation: pickByKind(deduped, ["nav", "tab"]).slice(0, 12),
+    statuses: pickByKind(deduped, ["status", "badge"]).slice(0, 12),
+    tableHeaders: pickByKind(deduped, ["th"]).slice(0, 12),
     rawTexts: deduped.slice(0, 80)
   };
+  const uiSummary = buildUiSummary(scopeRoot, deduped);
 
   return {
     title: document.title,
@@ -180,6 +199,7 @@ function collectPageData() {
     scope: describeAnalysisScope(scopeRoot),
     elementCount: deduped.length,
     textStats: buildTextStats(deduped),
+    uiSummary,
     sample
   };
 }
@@ -870,4 +890,64 @@ function buildTextStats(items) {
     englishCount,
     mixedCount
   };
+}
+
+function buildUiSummary(scopeRoot, texts) {
+  const root = scopeRoot || document.body;
+  const visibleTextCount = Array.isArray(texts) ? texts.length : 0;
+  const headingTexts = queryAllInScope(root, "h1, h2, h3").map((node) => normalizeText(node.innerText)).filter(Boolean);
+  const primaryActions = queryAllInScope(root, "button, [role='button'], .ant-btn-primary, .el-button--primary, .fx-btn-primary")
+    .map((node) => normalizeText(node.innerText || node.getAttribute("aria-label")))
+    .filter(Boolean)
+    .slice(0, 8);
+  const navItems = queryAllInScope(root, "nav a, [role='navigation'] a, [role='tab']").length;
+  const tableCount = queryAllInScope(root, "table, [role='table'], .ant-table, .el-table").length;
+  const formCount = queryAllInScope(root, "form, .ant-form, .el-form, [class*='form']").length;
+  const dialogCount = queryAllInScope(root, "[role='dialog'], [aria-modal='true'], .ant-modal, .el-dialog, .fx-dialog").length;
+  const filterCount = queryAllInScope(root, "select, [role='combobox'], .ant-select, .el-select, .filter, [class*='filter']").length;
+  const cardCount = queryAllInScope(root, ".ant-card, .el-card, .fx-card, article, section").filter(isRenderableNode).length;
+  const buttonCount = queryAllInScope(root, "button, [role='button']").length;
+  const inputCount = queryAllInScope(root, "input, textarea, select, [contenteditable='true']").length;
+  const statusCount = queryAllInScope(root, "[role='status'], .ant-tag, .ant-badge, .el-tag, [class*='status'], [class*='badge']").length;
+  const pageTypeHints = inferPageTypeHints({ tableCount, formCount, dialogCount, filterCount, navItems, inputCount });
+
+  return {
+    pageTypeHints,
+    headingTexts: headingTexts.slice(0, 8),
+    primaryActions,
+    counts: {
+      visibleTextCount,
+      buttonCount,
+      inputCount,
+      navItems,
+      tableCount,
+      formCount,
+      dialogCount,
+      filterCount,
+      cardCount,
+      statusCount
+    }
+  };
+}
+
+function inferPageTypeHints(summary) {
+  const hints = [];
+  if (summary.dialogCount > 0) {
+    hints.push("包含弹窗或侧滑层");
+  }
+  if (summary.tableCount > 0 && summary.filterCount > 0) {
+    hints.push("偏列表筛选页");
+  } else if (summary.tableCount > 0) {
+    hints.push("偏数据列表页");
+  }
+  if (summary.formCount > 0 && summary.inputCount >= 3) {
+    hints.push("偏表单录入页");
+  }
+  if (summary.navItems >= 4) {
+    hints.push("存在明显导航结构");
+  }
+  if (hints.length === 0) {
+    hints.push("偏信息展示页");
+  }
+  return hints;
 }

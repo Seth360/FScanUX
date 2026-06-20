@@ -54,8 +54,8 @@ const defaultFormValues = {
   webdavUsername: "",
   webdavPassword: "",
   appleNotesBridgeUrl: "http://127.0.0.1:3894/note",
-  appleNotesFolder: "多语质检",
-  appleNotesArchiveDir: "~/Documents/Multilingual-QA-Reports",
+  appleNotesFolder: "UI质检",
+  appleNotesArchiveDir: "~/Documents/UI-QA-Reports",
   modelTimeoutMs: "60000",
   bridgeTimeoutMs: "20000",
   extraRules: "",
@@ -159,6 +159,26 @@ function applyPromptFieldValues(values) {
   }
 }
 
+async function persistActivePromptSettings(values) {
+  const normalizedValues = promptTemplateHelpers?.clonePromptSettings?.(values) || values || {};
+  await chrome.storage.local.set(normalizedValues);
+}
+
+async function applyPromptTemplateAsActive(template) {
+  if (!template) {
+    return false;
+  }
+  selectedPromptTemplateId = template.id;
+  applyPromptFieldValues(template.values);
+  renderPromptTemplateOptions();
+  await Promise.all([
+    persistSelectedPromptTemplateId(),
+    persistActivePromptSettings(template.values)
+  ]);
+  saveStatus.textContent = `已切换模板：${template.name}`;
+  return true;
+}
+
 function renderPromptTemplateOptions() {
   if (!promptTemplateSelectEl) {
     return;
@@ -186,11 +206,7 @@ async function handlePromptTemplateSelectionChange() {
     saveStatus.textContent = "未找到对应模板";
     return;
   }
-  selectedPromptTemplateId = template.id;
-  applyPromptFieldValues(template.values);
-  renderPromptTemplateOptions();
-  await persistSelectedPromptTemplateId();
-  saveStatus.textContent = `已切换模板：${template.name}`;
+  await applyPromptTemplateAsActive(template);
 }
 
 async function handleSaveCurrentPromptTemplate() {
@@ -209,6 +225,7 @@ async function handleSaveCurrentPromptTemplate() {
       : item
   ));
   await persistPromptTemplates();
+  await persistActivePromptSettings(nextValues);
   renderPromptTemplateOptions();
   saveStatus.textContent = `已保存到模板：${template.name}`;
 }
@@ -233,6 +250,7 @@ async function handleSavePromptTemplate() {
   ];
   selectedPromptTemplateId = nextTemplate.id;
   await persistPromptTemplates();
+  await persistActivePromptSettings(nextTemplate.values);
   renderPromptTemplateOptions();
   if (promptTemplateSelectEl) {
     promptTemplateSelectEl.value = nextTemplate.id;
@@ -246,20 +264,12 @@ async function handleDeletePromptTemplate() {
     saveStatus.textContent = "请先选择一个模板";
     return;
   }
-  if (template.id === (promptTemplateHelpers?.BUILTIN_TEMPLATE_ID || "builtin-default")) {
-    saveStatus.textContent = "通用模板不能删除";
+  if (template.builtIn) {
+    saveStatus.textContent = "内置模板不能删除";
     return;
   }
 
-  if (template.builtIn) {
-    promptTemplates = promptTemplates.map((item) => (
-      item.id === template.id
-        ? { ...item, deleted: true }
-        : item
-    ));
-  } else {
-    promptTemplates = promptTemplates.filter((item) => item.id !== template.id);
-  }
+  promptTemplates = promptTemplates.filter((item) => item.id !== template.id);
 
   const fallbackTemplate = findVisibleTemplateById(promptTemplateHelpers?.BUILTIN_TEMPLATE_ID || "builtin-default");
   selectedPromptTemplateId = fallbackTemplate?.id || (promptTemplateHelpers?.BUILTIN_TEMPLATE_ID || "builtin-default");
@@ -267,6 +277,7 @@ async function handleDeletePromptTemplate() {
     applyPromptFieldValues(fallbackTemplate.values);
   }
   await persistPromptTemplates();
+  await persistActivePromptSettings(fallbackTemplate?.values || getPromptFieldValues());
   renderPromptTemplateOptions();
   saveStatus.textContent = `已删除模板：${template.name}`;
 }
@@ -288,6 +299,7 @@ async function handleResetPromptTemplate() {
   ));
   applyPromptFieldValues(initialValues);
   await persistPromptTemplates();
+  await persistActivePromptSettings(initialValues);
   renderPromptTemplateOptions();
   if (promptTemplateSelectEl) {
     promptTemplateSelectEl.value = template.id;
@@ -592,7 +604,7 @@ function findSelectedPromptTemplate(templateId = selectedPromptTemplateId) {
 function updatePromptTemplateActionState() {
   const selectedTemplate = findSelectedPromptTemplate();
   if (deletePromptTemplateBtn) {
-    deletePromptTemplateBtn.disabled = !selectedTemplate || selectedTemplate.id === (promptTemplateHelpers?.BUILTIN_TEMPLATE_ID || "builtin-default");
+    deletePromptTemplateBtn.disabled = !selectedTemplate || Boolean(selectedTemplate.builtIn);
   }
   if (saveCurrentPromptTemplateBtn) {
     saveCurrentPromptTemplateBtn.disabled = !selectedTemplate;
